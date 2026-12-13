@@ -1,5 +1,16 @@
 {
   "version": 1,
-  "characters": {},
-  "props": {}
+  "characters": {
+    "hero": {
+      "file": "hero.glb",
+      "clips": { "idle": "hero@idle.glb", "walk": "hero@walk.glb", "attack": "hero@attack.glb", "hit": "hero@hit.glb" }
+    },
+    "rata": {
+      "file": "rata.glb",
+      "clips": { "idle": "rata@idle.glb", "walk": "rata@walk.glb", "attack": "rata@attack.glb" }
+    }
+  },
+  "props": {
+    "cofre": { "file": "cofre.glb" }
+  }
 }

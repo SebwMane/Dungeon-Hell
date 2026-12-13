@@ -103,3 +103,18 @@ por `this.props.image('<clave>', '<imagen>', x, y, tamaño)` y se agrega la clav
 El sistema se probó con dos GLB animados hechos por código (no están en el repositorio):
 - en combate, el héroe y las ratas se dibujaron en 3D, girando hacia su objetivo, y el sabueso siguió en 2D;
 - en el Gremio, el cofre y la torre se dibujaron en 3D.
+
+## Modelos ya generados (prueba de estilo, diciembre 2026)
+
+| Clave | Archivos | Notas |
+|---|---|---|
+| `cofre` | `cofre.glb` | 5 000 triángulos. |
+| `hero` | `hero.glb` y `hero@idle/walk/attack/hit.glb` | 8 082 triángulos. Animaciones de Meshy: Idle, caminar del rig, Archery Shot (acelerada a 0,9 s) y Hit Reaction (acelerada a 0,6 s). |
+| `rata` | `rata.glb` y `rata@idle/walk/attack.glb` | Rata gris de cuatro patas, 7 970 triángulos. Meshy solo trae caminar y correr para cuadrúpedos: `idle` es un vaivén corto hecho con el inicio del caminar, `attack` es la carrera reproducida una vez y no tiene `hit`. |
+
+Costo real en Meshy: 109 créditos (modelos 3 × 30, rigs 2 × 5, animaciones del héroe 3 × 3).
+
+Cómo se preparan los GLB: Meshy entrega cada animación con la malla y texturas de 2K completas (unos 10 MB por archivo).
+Antes de subirlos, el archivo principal se deja con texturas WebP de 1024 px y sin animaciones,
+y cada archivo `@animación` se deja solo con el esqueleto y la animación (40 a 140 KB). Se hizo con `@gltf-transform`.
+Los archivos originales de Meshy quedan en `public/models/meshy_output/`, que no se sube al repositorio.
