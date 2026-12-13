@@ -34,7 +34,7 @@ Para generar la versión final: `npm run build` (queda en `dist/`).
 - Muro central por tramos: los huecos permiten cambiar de carril y empujar enemigos de un lado a otro. Empujar a un enemigo contra un muro le hace daño de impacto.
 - Mazo de 5 cartas con elixir (máximo 10): Escudero de Basalto, Ariete Errante, Ráfaga Repulsora, Empellón Lateral y Tótem Imán de Bruma.
 - Mejora "Flechas perforantes" al cerrar la oleada 2.
-- Lobby del Gremio (inicio) en 3D con Three.js: sala de piedra con tablón de misiones, estandarte, antorchas y mostrador; Elena y la arquera modeladas en 3D estilo cómic. Toca a Elena para oír consejos. Elena con diálogo según tu progreso, tarjeta de misión con objetivo y premios (‹ › cambia de misión), botones Iniciar misión y Preparar mazo, cofre gratis cada 4 horas, Alquimista, Contratos y barra Mazo / Héroe / Gremio / Torre / Tienda. La Torre del Caos y la Tienda son solo vista previa.
+- Lobby del Gremio (inicio) pintado en capas con las ilustraciones de Gemini: sala de fondo, Elena detrás del mostrador (respira, parpadea y salta al hablar), el arquero en primer plano, fuego de antorchas y polvo animados, e interfaz con el kit pintado (panel de diálogo, pergamino de misión, botones dorado y de piedra, pastillas, rango, engranaje). Toca a Elena o su diálogo para oír consejos. Tarjeta de misión con objetivo y premios (‹ › cambia de misión), Iniciar misión y Preparar mazo, cofre gratis cada 4 horas, Alquimista y Contratos en la ventana del Héroe. Gemas, energía, rango, ofertas y pase son solo visuales. Ajustes (engranaje) tiene un modo calco que muestra la maqueta encima para comparar. La Torre del Caos y la Tienda son solo vista previa.
 - Pantalla de victoria con recompensas y mejora de cartas.
 - El progreso se guarda en el navegador (localStorage).
 
@@ -53,7 +53,7 @@ src/
 └── ui/          escenas de Phaser (gremio, preparar incursión, combate, victoria) y componentes
 ```
 
-Las imágenes de `public/assets` son recortes de las maquetas en `mockups/`. Para regenerarlas: `npm run assets` (requiere Python 3 con Pillow). Las figuras sin fondo de la vista 2.5D (`cut_*.png`) salen de `python3 tools/make_cutouts.py mockups public/assets` (requiere `pip install "rembg[cpu]"`).
+Las imágenes de `public/assets` son recortes de las maquetas en `mockups/`. Para regenerarlas: `npm run assets` (requiere Python 3 con Pillow). Las figuras sin fondo de la vista 2.5D (`cut_*.png`) salen de `python3 tools/make_cutouts.py mockups public/assets` (requiere `pip install "rembg[cpu]"`). Las capas del Gremio salen de `python3 tools/make_gremio.py mockups public/assets` (requiere numpy, scipy y opencv-python-headless), a partir de `mockups/gen2_*.jpg`.
 
 La vista 2.5D está en `src/ui/combat/three/`: el escenario es 3D con luces y sombras, y los personajes son figuras 2D de pie.
 

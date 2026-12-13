@@ -11,7 +11,6 @@ import { modal } from '../shared/Modal';
 import { C, button, panel, resourceIcon, shortNum, toast, txt } from '../shared/theme';
 import { DPR } from '../shared/hidpi';
 import { openDeckPanel } from './DeckPanel';
-import { GuildView3D } from './three/GuildView3D';
 
 // Consejos de Elena al tocarla o tocar su diálogo.
 const TIPS = [
@@ -25,7 +24,8 @@ const TIPS = [
 // Lobby del Gremio, con la distribución de la maqueta de Sebw (maqueta_gremio): barra superior con
 // retrato, oro, gemas, energía y rango; ofertas, evento y pase a la izquierda; tienda y cofre a la
 // derecha; diálogo de Elena, tarjeta de misión, botones y barra inferior. Gemas, energía, rango,
-// ofertas y pase son solo visuales por ahora. La sala de fondo es 3D (GuildView3D).
+// ofertas y pase son solo visuales por ahora. La sala es pintada en capas (fondo, Elena, mostrador,
+// héroe) con las ilustraciones de Gemini de Sebw; ver tools/make_gremio.py.
 export class GuildScene extends Phaser.Scene {
   private resTexts: Phaser.GameObjects.Text[] = [];
   private levelText!: Phaser.GameObjects.Text;
@@ -34,7 +34,7 @@ export class GuildScene extends Phaser.Scene {
   private mission: Phaser.GameObjects.GameObject[] = [];
   private chestUi: Phaser.GameObjects.GameObject[] = [];
   private chestTimer?: Phaser.Time.TimerEvent;
-  private view: GuildView3D | null = null;
+  private elena?: Phaser.GameObjects.Container;
   private lineText!: Phaser.GameObjects.Text;
   private lineIdx = 0;
   private lines: string[] = [];
@@ -52,16 +52,7 @@ export class GuildScene extends Phaser.Scene {
     this.tracing = undefined;
     this.missionId = LobbyAndModeRouter.nextRoom().id;
     this.cameras.main.fadeIn(300, 0, 0, 0);
-    // Sala 3D detrás de la interfaz; sin WebGL queda un fondo liso.
-    this.view = GuildView3D.create();
-    if (this.view) {
-      const view = this.view;
-      this.events.once('shutdown', () => { view.destroy(); if (this.view === view) this.view = null; });
-      const z = this.add.zone(320, 400, 200, 260).setInteractive({ useHandCursor: true });
-      z.on('pointerup', () => this.nextLine());
-    } else {
-      this.cameras.main.setBackgroundColor('#1a1218');
-    }
+    this.room();
     // sombra suave bajo la barra superior y sobre la zona de la interfaz inferior
     const v = this.add.graphics();
     v.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0.55, 0.55, 0, 0).fillRect(0, 64, 540, 70);
@@ -75,10 +66,82 @@ export class GuildScene extends Phaser.Scene {
     this.navBar();
   }
 
-  update(time: number): void {
-    if (!this.view) return;
-    this.view.syncRect(this.game.canvas.getBoundingClientRect());
-    this.view.render(time / 1000);
+  // ---------- Sala pintada ----------
+
+  /**
+   * Capas de la sala, de atrás hacia adelante: fondo, Elena (respira y parpadea), mostrador recortado
+   * del mismo fondo (así Elena queda detrás, calzando exacto) y el héroe en primer plano. Las posiciones
+   * vienen de comparar con la maqueta (756x1344 px; K pasa a unidades de diseño 540x960).
+   */
+  private room(): void {
+    const K = 540 / 756;
+    this.add.image(0, 0, 'gremio_fondo').setOrigin(0, 0).setScale(K);
+    // luz cálida de las antorchas y el farol, debajo de los personajes
+    if (!this.textures.exists('chispa')) {
+      const g = this.make.graphics({ x: 0, y: 0 }, false);
+      for (let r = 8; r > 0; r--) g.fillStyle(0xffffff, 0.12 + (8 - r) * 0.1).fillCircle(8, 8, r);
+      g.generateTexture('chispa', 16, 16);
+      g.destroy();
+    }
+    const glow = (x: number, y: number, r: number, color: number, a: number) => {
+      const im = this.add.image(x, y, 'chispa').setScale(r / 8).setTint(color).setAlpha(a).setBlendMode(Phaser.BlendModes.ADD);
+      this.tweens.add({ targets: im, alpha: a * 0.6, scale: (r / 8) * 0.92, duration: 140 + Math.random() * 120, yoyo: true, repeat: -1, ease: 'Sine.inOut', repeatDelay: Math.random() * 200 });
+      return im;
+    };
+    const torches = [{ x: 217 * K, y: 420 * K }, { x: 727 * K, y: 416 * K }];
+    for (const t of torches) {
+      glow(t.x, t.y - 10, 46, 0xff8a2a, 0.35);
+      this.add.particles(t.x, t.y, 'chispa', {
+        x: { min: -5, max: 5 }, speedY: { min: -46, max: -26 }, speedX: { min: -6, max: 6 },
+        lifespan: { min: 380, max: 620 }, scale: { start: 0.9, end: 0.1 }, alpha: { start: 0.85, end: 0 },
+        tint: [0xffd27a, 0xff9a3a, 0xff6a1a], blendMode: 'ADD', frequency: 45,
+      });
+      this.add.particles(t.x, t.y - 14, 'chispa', {
+        speedY: { min: -60, max: -30 }, speedX: { min: -14, max: 14 }, lifespan: 1200,
+        scale: { start: 0.22, end: 0 }, alpha: { start: 1, end: 0 }, tint: 0xffc060, blendMode: 'ADD', frequency: 420,
+      });
+    }
+    // polvo flotando en la luz
+    this.add.particles(0, 0, 'chispa', {
+      x: { min: 80, max: 520 }, y: { min: 180, max: 560 }, speedY: { min: -6, max: 4 }, speedX: { min: -5, max: 5 },
+      lifespan: 6000, scale: { min: 0.08, max: 0.2 }, alpha: { values: [0, 0.9, 0.9, 0], interpolation: 'linear' }, tint: 0xffe2b0,
+      blendMode: 'ADD', frequency: 260, maxAliveParticles: 30,
+    }).setAlpha(0.7);
+    // Elena (detrás del mostrador)
+    const es = 0.37 * K;
+    const e = this.add.container((267 + (760 * 0.37) / 2) * K, (478 + 902 * 0.37) * K);
+    const open = this.add.image(0, 0, 'elena2').setOrigin(0.5, 1).setScale(es);
+    const shut = this.add.image(0, 0, 'elena2_ojos').setOrigin(0.5, 1).setScale(es).setVisible(false);
+    e.add([open, shut]);
+    this.elena = e;
+    this.tweens.add({ targets: e, scaleY: 1.012, scaleX: 0.996, duration: 1900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    const blink = () => {
+      shut.setVisible(true);
+      this.time.delayedCall(130, () => shut.setVisible(false));
+      this.time.delayedCall(2600 + Math.random() * 2800, blink);
+    };
+    this.time.delayedCall(1800, blink);
+    // mostrador y objetos encima
+    this.add.image(0, 629 * K, 'gremio_frente').setOrigin(0, 0).setScale(K);
+    glow(687 * K, 788 * K, 34, 0xffb050, 0.3);
+    // héroe en primer plano, a la izquierda
+    const hs = 0.42 * K;
+    const h = this.add.image((-138 + (731 * 0.42) / 2) * K, (700 + 1020 * 0.42) * K, 'heroe2').setOrigin(0.5, 1).setScale(hs);
+    this.tweens.add({ targets: h, scaleY: hs * 1.01, duration: 2300, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    // tocar a Elena la hace hablar
+    this.add.zone(291, 400, 170, 230).setInteractive({ useHandCursor: true }).on('pointerup', () => this.nextLine());
+  }
+
+  /** Pequeño saltito de Elena al hablar. */
+  private talk(): void {
+    if (!this.elena) return;
+    const e = this.elena, y0 = (478 + 902 * 0.37) * (540 / 756);
+    this.tweens.add({ targets: e, y: y0 - 4, duration: 110, yoyo: true, repeat: 1, ease: 'Sine.out', onComplete: () => e.setY(y0) });
+  }
+
+  /** Pieza del kit de interfaz estirada por nueve partes; s es la escala de la textura. */
+  private kit(key: string, x: number, y: number, w: number, h: number, l: number, r: number, t: number, b: number, s: number): Phaser.GameObjects.NineSlice {
+    return this.add.nineslice(x, y, key, undefined, w / s, h / s, l, r, t, b).setScale(s);
   }
 
   // ---------- Piezas de dibujo ----------
@@ -154,12 +217,12 @@ export class GuildScene extends Phaser.Scene {
     this.xpBar = this.add.graphics();
     this.drawXp();
     // oro y gemas
-    this.pill(198, 8, 100, 24);
-    resourceIcon(this, 'gold', 210, 20, 0.85);
+    this.kit('ui_pildora', 248, 20, 104, 26, 110, 40, 0, 0, 26 / 103);
+    resourceIcon(this, 'gold', 209, 20, 0.8);
     this.resTexts.push(txt(this, 226, 20, shortNum(p.gold), 15, { body: true, origin: [0, 0.5], strokeThickness: 2 }));
-    this.pill(306, 8, 96, 24);
-    this.gemIcon(320, 20, 0.95);
-    this.resTexts.push(txt(this, 336, 20, String(p.gems ?? 0), 15, { body: true, origin: [0, 0.5], strokeThickness: 2 }));
+    this.kit('ui_pildora', 356, 20, 100, 26, 110, 40, 0, 0, 26 / 103);
+    this.gemIcon(317, 20, 0.85);
+    this.resTexts.push(txt(this, 334, 20, String(p.gems ?? 0), 15, { body: true, origin: [0, 0.5], strokeThickness: 2 }));
     // energía (solo visual)
     const e = this.add.graphics();
     e.fillStyle(0x0b0a0e, 0.85).fillRoundedRect(198, 38, 204, 16, 8);
@@ -168,20 +231,11 @@ export class GuildScene extends Phaser.Scene {
     this.boltIcon(206, 46, 0.9);
     txt(this, 305, 46, '100/100', 11, { body: true, strokeThickness: 2 });
     // rango
-    const r = this.add.graphics();
-    r.fillStyle(0x000000, 0.45).fillPoints([{ x: 422, y: 0 }, { x: 480, y: 0 }, { x: 480, y: 66 }, { x: 451, y: 80 }, { x: 422, y: 66 }], true);
-    r.fillStyle(0x1f3a6a, 1).fillPoints([{ x: 420, y: 0 }, { x: 478, y: 0 }, { x: 478, y: 63 }, { x: 449, y: 77 }, { x: 420, y: 63 }], true);
-    r.lineStyle(2, 0xc9a24a, 1).strokePoints([{ x: 420, y: 0 }, { x: 478, y: 0 }, { x: 478, y: 63 }, { x: 449, y: 77 }, { x: 420, y: 63 }], true);
-    txt(this, 449, 14, 'RANGO', 10, { serif: true, color: '#cfd8ff', strokeThickness: 2 });
-    txt(this, 449, 40, this.rank(), 28, { serif: true, color: '#ffffff', strokeThickness: 3 });
+    this.add.image(449, 0, 'ui_rango').setOrigin(0.5, 0).setScale(64 / 194);
+    txt(this, 449, 20, 'RANGO', 9, { serif: true, color: '#cfd8ff', strokeThickness: 2 });
+    txt(this, 449, 42, this.rank(), 26, { serif: true, color: '#ffffff', strokeThickness: 3 });
     // ajustes
-    const gear = this.add.graphics({ x: 510, y: 32 });
-    gear.fillStyle(0x9a9aa8, 1);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      gear.fillCircle(Math.cos(a) * 11, Math.sin(a) * 11, 4);
-    }
-    gear.fillCircle(0, 0, 11).fillStyle(0x1c1820, 1).fillCircle(0, 0, 5);
+    this.fitImage('ui_engranaje', 510, 32, 40);
     this.add.zone(510, 32, 46, 46).setInteractive({ useHandCursor: true }).on('pointerup', () => this.settings());
   }
 
@@ -219,11 +273,10 @@ export class GuildScene extends Phaser.Scene {
     sw.fillStyle(0xb8862a, 1).fillRect(-16, 6, 12, 4).fillRect(-18, 12, 6, 6);
     of.add(sw);
     this.tag(64, 113, 'OFERTA', 0xb02020, 62);
-    const rib = this.add.graphics();
-    rib.fillStyle(0x8a1818, 1).fillPoints([{ x: 4, y: 178 }, { x: 124, y: 178 }, { x: 118, y: 187 }, { x: 124, y: 196 }, { x: 4, y: 196 }, { x: 10, y: 187 }], true);
-    const pk = txt(this, 64, 187, 'PACK INICIO -80%', 9, { serif: true, strokeThickness: 2 });
-    if (pk.width > 108) pk.setScale(108 / pk.width);
-    txt(this, 64, 205, '◷ 1d 12h', 10, { body: true, color: '#e8d6a8', strokeThickness: 2 });
+    this.add.image(64, 189, 'ui_cinta').setDisplaySize(132, 36);
+    const pk = txt(this, 64, 185, 'PACK INICIO -80%', 9, { serif: true, strokeThickness: 2 });
+    if (pk.width > 96) pk.setScale(96 / pk.width);
+    txt(this, 64, 212, '◷ 1d 12h', 10, { body: true, color: '#e8d6a8', strokeThickness: 2 });
     // Evento: Torre
     const ev = this.medallion(64, 270, 32, 0x2a1648, () => this.towerInfo());
     ev.add(this.fitImage('ic_torre', 0, 0, 66));
@@ -296,15 +349,12 @@ export class GuildScene extends Phaser.Scene {
       : cleared.includes('umbral')
         ? 'El Abismo de Lava despertó. Allá casi todo es fuego: lleva cartas de agua.'
         : '¡Saludos, aventurero! El Umbral de Piedra está lleno de criaturas de bruma. ¿Te atreves a limpiarlo?';
-    const g = this.add.graphics();
     const x = 118, y = 572, w = 304, h = 78;
-    g.fillStyle(0x000000, 0.45).fillRoundedRect(x + 2, y + 4, w, h, 8);
-    g.fillStyle(0x16141c, 0.95).fillRoundedRect(x, y, w, h, 8);
-    g.lineStyle(2, 0x8a6a3a, 1).strokeRoundedRect(x, y, w, h, 8);
-    g.fillStyle(0x16141c, 0.95).fillTriangle(290, y + 1, 306, y + 1, 300, y - 9);
-    g.fillStyle(0x2a2430, 1).fillRoundedRect(196, y - 10, 150, 20, 4);
-    g.lineStyle(1.5, 0xc9a24a, 1).strokeRoundedRect(196, y - 10, 150, 20, 4);
-    txt(this, 271, y, 'RECEPCIONISTA - ELENA', 10, { serif: true, color: '#ffe08a', strokeThickness: 2 });
+    const sh = this.add.graphics();
+    sh.fillStyle(0x000000, 0.4).fillRoundedRect(x + 3, y + 5, w, h, 8);
+    this.kit('ui_panel', x + w / 2, y + h / 2, w, h, 56, 56, 56, 56, 0.42).setAlpha(0.97);
+    this.add.image(271, y, 'ui_placa_nombre').setDisplaySize(176, 28);
+    txt(this, 271, y + 1, 'RECEPCIONISTA - ELENA', 10, { serif: true, color: '#ffe08a', strokeThickness: 2 });
     this.lineIdx = 0;
     this.lines = [line, ...TIPS];
     this.lineText = txt(this, 270, y + 42, line, 12.5, { body: true, wrap: 284, bold: false, strokeThickness: 2 });
@@ -316,7 +366,7 @@ export class GuildScene extends Phaser.Scene {
   private nextLine(): void {
     this.lineIdx = (this.lineIdx + 1) % this.lines.length;
     this.lineText.setText(this.lines[this.lineIdx]);
-    this.view?.talk();
+    this.talk();
   }
 
   private unlockedMissions(): string[] {
@@ -331,11 +381,9 @@ export class GuildScene extends Phaser.Scene {
     const r = REWARD_TABLES[lv.rewardTable];
     const done = progression.profile.roomsCleared.includes(lv.id);
     const x = 92, y = 662, w = 358, h = 104;
-    const g = add(this.add.graphics());
-    g.fillStyle(0x000000, 0.45).fillRoundedRect(x + 3, y + 5, w, h, 4);
-    g.fillStyle(0xcdb88a, 1).fillRoundedRect(x - 2, y - 2, w + 4, h + 4, 5);
-    g.fillStyle(0xefe2c0, 1).fillRoundedRect(x + 2, y + 2, w - 4, h - 4, 3);
-    g.lineStyle(1.5, 0x8a6a3a, 0.8).strokeRoundedRect(x + 5, y + 5, w - 10, h - 10, 2);
+    const sh = add(this.add.graphics());
+    sh.fillStyle(0x000000, 0.4).fillRoundedRect(x + 4, y + 6, w, h, 6);
+    add(this.kit('ui_pergamino', x + w / 2, y + h / 2, w + 8, h + 14, 40, 40, 60, 60, 0.36));
     const ink = { color: '#2e1c0e', stroke: '#efe2c0', strokeThickness: 0 };
     const title = add(txt(this, 271, y + 18, `MISIÓN DE GREMIO: ${lv.name.toUpperCase()} - ${lv.subtitle.toUpperCase()}`, 11.5, { serif: true, ...ink }));
     if (title.width > w - 24) title.setScale((w - 24) / title.width);
@@ -360,23 +408,9 @@ export class GuildScene extends Phaser.Scene {
   private actions(): void {
     // Botón dorado ornamentado (puntas de diamante a los lados)
     const c = this.add.container(270, 818);
-    const g = this.add.graphics();
     const W = 240, H = 60;
-    const shape = (dx: number, dy: number, w: number, h: number) => [
-      { x: -w / 2 + dx, y: -h / 2 + dy }, { x: w / 2 + dx, y: -h / 2 + dy }, { x: w / 2 + 16 + dx, y: dy }, { x: w / 2 + dx, y: h / 2 + dy },
-      { x: -w / 2 + dx, y: h / 2 + dy }, { x: -w / 2 - 16 + dx, y: dy },
-    ];
-    const draw = (pressed: boolean) => {
-      const o = pressed ? 2 : 0;
-      g.clear();
-      g.fillStyle(0x000000, 0.5).fillPoints(shape(2, 6, W, H), true);
-      g.fillStyle(0x5a3a0a, 1).fillPoints(shape(0, o, W + 6, H + 6), true);
-      g.fillStyle(0xe0a21e, 1).fillPoints(shape(0, o, W, H), true);
-      g.fillStyle(0xffd35a, 1).fillRect(-W / 2, -H / 2 + o, W, H * 0.45);
-      g.fillStyle(0xffffff, 0.25).fillRect(-W / 2 + 8, -H / 2 + 4 + o, W - 16, 8);
-      g.lineStyle(2, 0xfff0b0, 0.9).strokePoints(shape(0, o, W - 8, H - 8), true);
-    };
-    draw(false);
+    const g = this.kit('ui_boton_oro', 0, 0, W + 36, H + 8, 80, 80, 0, 0, (H + 8) / 127);
+    const draw = (pressed: boolean) => { g.setY(pressed ? 2 : 0); g.setTint(pressed ? 0xdddddd : 0xffffff); };
     const t1 = txt(this, 0, -7, 'INICIAR MISIÓN', 20, { serif: true, color: '#fff8e6', stroke: '#6b3d08', strokeThickness: 4 });
     const t2 = txt(this, 0, 16, 'VER DETALLES', 10, { serif: true, color: '#fff0c8', stroke: '#6b3d08', strokeThickness: 2 });
     c.add([g, t1, t2]);
@@ -392,11 +426,7 @@ export class GuildScene extends Phaser.Scene {
     this.tweens.add({ targets: c, scale: 1.03, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     // Preparar mazo: botón de piedra oscura con ícono
     const p = this.add.container(466, 818);
-    const pg = this.add.graphics();
-    pg.fillStyle(0x000000, 0.5).fillRoundedRect(-56, -19, 116, 44, 6);
-    pg.fillStyle(0x6b6a78, 1).fillRoundedRect(-58, -22, 116, 44, 6);
-    pg.fillStyle(0x2a2a36, 1).fillRoundedRect(-55, -19, 110, 38, 5);
-    pg.fillStyle(0x3a3a48, 1).fillRoundedRect(-55, -19, 110, 16, { tl: 5, tr: 5, bl: 0, br: 0 });
+    const pg = this.kit('ui_boton_piedra', 0, 0, 120, 46, 40, 40, 0, 0, 46 / 104);
     p.add([pg, this.fitImage('nav_mazo', -36, 0, 28), txt(this, 12, 0, 'PREPARAR\nMAZO', 11, { serif: true, strokeThickness: 2 })]);
     p.setSize(116, 44).setInteractive({ useHandCursor: true }).on('pointerup', () => this.scene.start('Prep', { levelId: this.missionId }));
   }
