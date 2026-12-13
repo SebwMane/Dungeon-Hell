@@ -15,6 +15,7 @@ namespace DungeonHell.EditorTools
     ///   &lt;id&gt;.fbx            malla con rig (Humanoid)
     ///   &lt;id&gt;@&lt;clip&gt;.fbx     animaciones: idle, walk, run, shoot, attack, hit, die (todas opcionales)
     ///   &lt;id&gt;_color.png, &lt;id&gt;_normal.png, &lt;id&gt;_mask.png (R = metálico, A = suavidad)
+    ///   Otras mallas del FBX (por ejemplo "arco") usan &lt;malla&gt;_color.png etc. si existen.
     /// Se puede volver a correr cuantas veces haga falta.
     /// </summary>
     public static class ModelSetup
@@ -107,7 +108,7 @@ namespace DungeonHell.EditorTools
             var controller = MakeController(id, dir, clips);
 
             // 5. Prefab en Resources/Units.
-            MakePrefab(id, modelPath, mat, controller);
+            MakePrefab(id, dir, modelPath, mat, controller);
         }
 
         static ModelImporterClipAnimation MakeClip(ModelImporterClipAnimation take, string name, float first, float last)
@@ -224,7 +225,7 @@ namespace DungeonHell.EditorTools
             return ac;
         }
 
-        static void MakePrefab(string id, string modelPath, Material mat, AnimatorController controller)
+        static void MakePrefab(string id, string dir, string modelPath, Material mat, AnimatorController controller)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
             var root = new GameObject(id);
@@ -233,7 +234,9 @@ namespace DungeonHell.EditorTools
 
             foreach (var r in inst.GetComponentsInChildren<Renderer>())
             {
-                r.sharedMaterials = Enumerable.Repeat(mat, Mathf.Max(1, r.sharedMaterials.Length)).ToArray();
+                // Una malla con texturas propias (el arco) lleva su material; el resto usa el del personaje.
+                var own = File.Exists(dir + "/" + r.name + "_color.png") ? MakeMaterial(r.name, dir) : mat;
+                r.sharedMaterials = Enumerable.Repeat(own, Mathf.Max(1, r.sharedMaterials.Length)).ToArray();
                 r.shadowCastingMode = ShadowCastingMode.On;
                 if (r is SkinnedMeshRenderer smr) smr.updateWhenOffscreen = false;
             }
