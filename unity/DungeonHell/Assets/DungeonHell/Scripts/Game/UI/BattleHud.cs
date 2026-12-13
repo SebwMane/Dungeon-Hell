@@ -112,8 +112,10 @@ namespace DungeonHell.UI
             elixirText.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(20, 15), new Vector2(140, 95));
 
             // Siguiente
-            nextText = UIKit.Text("Next", hand, "", 28, new Color(0.85f, 0.8f, 0.9f), TextAnchor.MiddleCenter);
-            nextText.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(10, 110), new Vector2(160, 400));
+            nextText = UIKit.Text("Next", hand, "", 24, new Color(0.85f, 0.8f, 0.9f), TextAnchor.MiddleCenter);
+            nextText.rectTransform.Place(Vector2.zero, Vector2.zero, new Vector2(4, 110), new Vector2(164, 400));
+            nextText.horizontalOverflow = HorizontalWrapMode.Overflow;
+
 
             slots = new CardSlot[4];
             for (int i = 0; i < 4; i++)
