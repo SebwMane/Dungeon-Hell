@@ -6,6 +6,13 @@ import { VictoryScene } from './ui/camp/VictoryScene';
 import { BattleScene } from './ui/combat/BattleScene';
 import { BootScene } from './ui/shared/BootScene';
 import { DPR } from './ui/shared/hidpi';
+import { audio } from './ui/shared/audio';
+import { metaBus } from './core/EventBus';
+
+metaBus.on('OnRewardsClaimed', () => audio.play('coin'));
+
+// El audio solo puede empezar tras un gesto del jugador.
+for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => audio.unlock(), { capture: true });
 
 async function waitFonts(): Promise<void> {
   try {

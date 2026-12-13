@@ -10,6 +10,7 @@ export interface GameEvents {
   OnEnemyDied: { id: number; type: string; x: number; y: number };
   OnHeroDamaged: { hp: number; max: number };
   OnHeroDied: {};
+  OnHeroShot: {};
   OnZoneStarted: { zone: number; total: number; name: string };
   OnWaveStarted: { zone: number; wave: number; total: number };
   OnZoneCleared: { zone: number };

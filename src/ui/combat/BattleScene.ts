@@ -9,6 +9,7 @@ import { progression } from '../../meta/progression/RewardAndProgressionService'
 import { CombatLoopController, type BattleSetup } from '../../simulation/CombatLoopController';
 import { ELIXIR_MAX } from '../../simulation/cards/ElixirAndDeckSystem';
 import { C, button, panel, txt } from '../shared/theme';
+import { audio } from '../shared/audio';
 import { BattleView3D, type PreviewInfo } from './three/BattleView3D';
 
 const CARD_Y = 850;
@@ -79,7 +80,8 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     this.view = view;
-    this.events.once('shutdown', () => view.destroy());
+    this.events.once('shutdown', () => { view.destroy(); audio.stopDrone(); });
+    audio.startDrone(w.level.theme);
     this.overlayG = this.add.graphics().setDepth(12);
     this.heroLabel = txt(this, 0, 0, 'DISPARO FIJO', 13, { color: '#ffd66b' }).setDepth(13).setAlpha(0);
     this.createAdvance();
@@ -109,6 +111,9 @@ export class BattleScene extends Phaser.Scene {
     this.add.image(372, 68, 'hero').setDisplaySize(22, 22).setDepth(32);
     this.hudHp = txt(this, 446, 68, '', 12, { body: true }).setDepth(33);
     button(this, 512, 18, 40, 30, 'II', () => this.togglePause(), 'dark', 16).setDepth(40);
+    // Sonido: el botón se atenúa cuando está silenciado.
+    const mute = button(this, 466, 18, 40, 30, '♪', () => mute.setAlpha(audio.toggleMute() ? 0.45 : 1), 'dark', 16).setDepth(40);
+    mute.setAlpha(audio.muted ? 0.45 : 1);
   }
 
   private createAdvance(): void {
@@ -165,6 +170,22 @@ export class BattleScene extends Phaser.Scene {
     const bus = this.sim.bus;
     const w = this.sim.world;
     bus.on('OnHandChanged', () => this.refreshHand());
+    bus.on('OnHeroShot', () => audio.play('shot'));
+    bus.on('OnDamage', (e) => {
+      if (e.kind === 'hero') audio.play('heroHurt');
+      else if (e.kind !== 'ally') audio.play(e.crit || (e.mult ?? 1) > 1 ? 'crit' : 'hit');
+    });
+    bus.on('OnWallSlam', () => audio.play('slam'));
+    bus.on('OnEnemyDied', () => audio.play('enemyDie'));
+    bus.on('OnHazardKill', () => audio.play('hazard'));
+    bus.on('OnCardPlayed', () => audio.play('card'));
+    bus.on('OnCardRejected', () => audio.play('reject'));
+    bus.on('OnWaveStarted', () => audio.play('wave'));
+    bus.on('OnZoneStarted', () => audio.play('wave'));
+    bus.on('OnGateOpened', () => audio.play('gate'));
+    bus.on('OnBossStarted', () => audio.play('boss'));
+    bus.on('OnBossTelegraph', () => audio.play('telegraph'));
+    bus.on('OnUpgradeGained', () => audio.play('upgrade'));
     bus.on('OnDamage', (e) => {
       const p = this.view.simToScreen(e.x, e.y, 5);
       this.floatNumber(p.x, p.y, e.amount, e.kind, e.crit, e.mult);
@@ -564,6 +585,8 @@ export class BattleScene extends Phaser.Scene {
     this.view.burst(b.x, b.y, 0xd8a0ff, 40, 120);
     this.view.shake(2.5, 0.45);
     this.cameras.main.flash(300, 255, 240, 200);
+    audio.stopDrone();
+    audio.play('victory');
     this.banner(`¡${b.def.name.toUpperCase()} DERROTADO!`, `${w.level.subtitle} queda despejado`, '#ffe08a');
     progression.recordBattle(w.stats, true, w.level.id);
     this.time.delayedCall(1900, () => {
@@ -576,7 +599,9 @@ export class BattleScene extends Phaser.Scene {
     if (this.ended) return;
     this.ended = true;
     const w = this.sim.world;
-    progression.recordBattle(w.stats, false, w.level.id);
+    const loot = progression.recordBattle(w.stats, false, w.level.id);
+    audio.stopDrone();
+    audio.play('defeat');
     this.time.delayedCall(700, () => {
       const c = this.add.container(0, 0).setDepth(100);
       c.add(this.add.rectangle(270, 480, 540, 960, 0x000000, 0.65).setInteractive());
@@ -585,9 +610,12 @@ export class BattleScene extends Phaser.Scene {
       const where = w.boss ? `Caíste ante ${w.boss.def.name}` : `Caíste en la zona ${Math.max(1, w.zoneIndex + 1)}`;
       c.add(txt(this, 270, 395, where, 17, { body: true }));
       c.add(txt(this, 270, 435, `Derrotados ${w.stats.kills}  ·  Golpes x2 ${w.stats.superEffective}  ·  Por trampas ${w.stats.hazardKills}`, 13, { body: true, color: '#d0c4dc' }));
-      c.add(txt(this, 270, 468, 'Consejo: elige cartas del elemento que vence a las criaturas del nivel.', 12, { body: true, color: '#ffe08a', wrap: 380 }));
-      c.add(button(this, 270, 530, 280, 56, 'REINTENTAR', () => this.scene.restart(this.setup), 'gold', 22));
-      c.add(button(this, 270, 600, 280, 46, 'CAMBIAR MAZO', () => this.scene.start('Prep', { levelId: w.level.id }), 'dark', 16));
+      if (loot && (loot.gold > 0 || loot.xp > 0)) {
+        c.add(txt(this, 270, 462, `Botín rescatado: +${loot.gold} oro  ·  +${loot.xp} EXP${loot.leveledUp ? '  ·  ¡Subiste de nivel!' : ''}`, 13, { body: true, color: '#9be38f' }));
+      }
+      c.add(txt(this, 270, 488, 'Consejo: elige cartas del elemento que vence a las criaturas del nivel.', 12, { body: true, color: '#ffe08a', wrap: 380 }));
+      c.add(button(this, 270, 548, 280, 56, 'REINTENTAR', () => this.scene.restart(this.setup), 'gold', 22));
+      c.add(button(this, 270, 614, 280, 46, 'CAMBIAR MAZO', () => this.scene.start('Prep', { levelId: w.level.id }), 'dark', 16));
     });
   }
 }

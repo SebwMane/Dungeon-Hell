@@ -48,7 +48,7 @@ export class VictoryScene extends Phaser.Scene {
     }
     panel(this, 85, 70, 370, 110, 0x2a1d3a, 0xe9b54a);
     txt(this, 270, 112, '¡VICTORIA!', 46, { color: '#ffe08a', stroke: '#4a2a08', strokeThickness: 8 });
-    txt(this, 270, 156, `${lv.name.toUpperCase()} COMPLETADA: ${lv.subtitle.toUpperCase()}`, 15, { color: '#ffffff' });
+    txt(this, 270, 156, lv.mode === 'torre' ? `${lv.name.toUpperCase()} SUPERADO: ${lv.subtitle.toUpperCase()}` : `${lv.name.toUpperCase()} COMPLETADA: ${lv.subtitle.toUpperCase()}`, 15, { color: '#ffffff' });
     const boss = this.add.image(270, 222, bossDef.icon).setDisplaySize(54, 54);
     const strike = this.add.graphics();
     strike.lineStyle(5, 0xd8413a, 1).lineBetween(boss.x - 24, boss.y + 24, boss.x + 24, boss.y - 24);

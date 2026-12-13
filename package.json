@@ -6,7 +6,9 @@
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
-    "assets": "python3 tools/make_assets.py mockups public/assets"
+    "assets": "python3 tools/make_assets.py mockups public/assets",
+    "test": "vitest run",
+    "balance": "BALANCE=1 vitest run tests/balance.test.ts"
   },
   "dependencies": {
     "phaser": "^3.90.0",
@@ -15,7 +17,8 @@
   "devDependencies": {
     "@types/three": "^0.182.0",
     "typescript": "^5.9.3",
-    "vite": "^6.4.6"
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
   },
   "private": true,
   "type": "module"

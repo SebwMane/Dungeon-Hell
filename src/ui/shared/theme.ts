@@ -1,3 +1,4 @@
+import { audio } from './audio';
 import Phaser from 'phaser';
 import { DPR } from './hidpi';
 
@@ -98,6 +99,7 @@ export function button(
   c.on('pointerout', () => draw(false));
   c.on('pointerup', () => {
     draw(false);
+    audio.play('click');
     onClick();
   });
   return c;

@@ -70,6 +70,7 @@ export class HeroController {
       if (target) {
         this.shoot(target);
         h.fireCd = this.fireInterval();
+        this.world.bus.emit('OnHeroShot', {});
       }
     }
   }

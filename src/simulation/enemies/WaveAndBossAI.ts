@@ -39,9 +39,10 @@ export class WaveAndBossAI {
 
   spawnEnemy(type: string, x: number, y: number): Enemy {
     const def = ENEMIES[type];
+    const hp = Math.round(def.hp * (this.world.level.scaling?.hp ?? 1));
     const e: Enemy = {
       id: this.world.id(), kind: 'enemy', def, x, y, vx: 0, vy: 0, r: def.radius, mass: def.mass,
-      hp: def.hp, maxHp: def.hp, dead: false, flash: 0, element: def.element, status: newStatus(),
+      hp, maxHp: hp, dead: false, flash: 0, element: def.element, status: newStatus(),
       fireCd: def.ranged ? rand(0.8, 1.6) : 0, attacking: false, pulledBy: 0, sideT: 0, sideDir: 1,
     };
     this.lanes.resolve(e);
@@ -51,9 +52,10 @@ export class WaveAndBossAI {
 
   spawnBoss(id: string): Boss {
     const def = BOSSES[id];
+    const hp = Math.round(def.hp * (this.world.level.scaling?.bossHp ?? 1));
     const b: Boss = {
       id: this.world.id(), kind: 'boss', def, x: 270, y: -60, vx: 0, vy: 0, r: def.radius,
-      mass: def.mass, hp: def.hp, maxHp: def.hp, dead: false, flash: 0, element: def.element, status: newStatus(),
+      mass: def.mass, hp, maxHp: hp, dead: false, flash: 0, element: def.element, status: newStatus(),
       state: 'enter', timer: 0, chargeX: 270, step: 0, bursts: 0, addTimer: 0, hitHero: false,
     };
     this.world.boss = b;

@@ -1,3 +1,4 @@
+import { audio } from '../shared/audio';
 import Phaser from 'phaser';
 import { CARDS, levelMultiplier } from '../../data/cards';
 import { progression, upgradeCost } from '../../meta/progression/RewardAndProgressionService';
@@ -28,7 +29,7 @@ export function openDeckPanel(scene: Phaser.Scene, onClose?: () => void): void {
       const frag = txt(scene, 152, y + 44, `Fragmentos ${card.fragments}/${cost.fragments}  ·  Bono +${bonus}%`, 12, { body: true, origin: [0, 0.5], color: '#9be38f' });
       const can = progression.canUpgrade(id);
       const btn = button(scene, 430, y + 40, 120, 38, `MEJORAR ${cost.gold}`, () => {
-        if (progression.upgrade(id)) { toast(scene, `${def.name} sube a nivel ${card.level}`, 860); draw(); }
+        if (progression.upgrade(id)) { audio.play('upgrade'); toast(scene, `${def.name} sube a nivel ${card.level}`, 860); draw(); }
         else toast(scene, 'Faltan fragmentos u oro', 860);
       }, can ? 'green' : 'dark', 13);
       rows.push(img, name, role, desc, frag, btn);

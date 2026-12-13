@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { metaBus } from '../../core/EventBus';
 import { LEVELS, LEVEL_ORDER } from '../../data/levels';
+import { towerLevelId } from '../../data/tower';
 import { progression } from '../progression/RewardAndProgressionService';
 
 // Flujo desde "¡A la batalla!" hacia Mazmorra (elegir nivel y mazo) o Torre.
@@ -31,7 +32,13 @@ export const LobbyAndModeRouter = {
     scene.scene.start('Battle', { levelId, deck: [...p.deck], levels, bonusElixir: bonus.elixir, bonusHp: bonus.hp });
   },
 
-  enterTorre(): void {
+  /** El piso 1 siempre está abierto; los demás piden haber superado el anterior. */
+  isTowerFloorUnlocked(n: number): boolean {
+    return n <= 1 || progression.profile.roomsCleared.includes(towerLevelId(n - 1));
+  },
+
+  startTower(scene: Phaser.Scene, floor: number): void {
     metaBus.emit('OnModeSelected', { mode: 'torre' });
+    this.startLevel(scene, towerLevelId(floor));
   },
 };
