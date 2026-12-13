@@ -149,11 +149,20 @@ save(blink, 'elena2_ojos')
 info['elena_size'] = list(elena.size)
 
 # --- Héroe en primer plano ---
-heroe = cut(Image.open(os.path.join(src, 'gen2_heroe.jpg')), t_hole=70.0, min_hole=25)
-# desvanece el borde inferior (corte a la cintura)
-a = np.asarray(heroe.getchannel('A')).astype(np.float32)
+# gen3_heroe.png (fondo gris con textura) se recorta con rembg; si no está, se usa gen2_heroe.jpg (magenta).
+g3 = os.path.join(src, 'gen3_heroe.png')
+if os.path.exists(g3):
+    from rembg import new_session, remove
+    heroe = remove(Image.open(g3).convert('RGB'), session=new_session('isnet-general-use'))
+    a = np.asarray(heroe.getchannel('A')).astype(np.float32)
+    a = np.where(a < 12, 0, a)
+    a = ndimage.grey_erosion(a, size=(2, 2))  # quita el borde claro del fondo
+else:
+    heroe = cut(Image.open(os.path.join(src, 'gen2_heroe.jpg')), t_hole=70.0, min_hole=25)
+    a = np.asarray(heroe.getchannel('A')).astype(np.float32)
+# desvanece el borde inferior (la figura viene cortada)
 h = a.shape[0]
-fade = np.clip((h - np.arange(h)) / 90.0, 0, 1)[:, None]
+fade = np.clip((h - np.arange(h)) / 110.0, 0, 1)[:, None]
 heroe.putalpha(Image.fromarray((a * fade).astype(np.uint8)))
 save(heroe, 'heroe2')
 info['heroe_size'] = list(heroe.size)

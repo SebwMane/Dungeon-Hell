@@ -125,8 +125,8 @@ export class GuildScene extends Phaser.Scene {
     this.add.image(0, 629 * K, 'gremio_frente').setOrigin(0, 0).setScale(K);
     glow(687 * K, 788 * K, 34, 0xffb050, 0.3);
     // héroe en primer plano, a la izquierda
-    const hs = 0.42 * K;
-    const h = this.add.image((-138 + (731 * 0.42) / 2) * K, (700 + 1020 * 0.42) * K, 'heroe2').setOrigin(0.5, 1).setScale(hs);
+    const hs = 0.63 * K;
+    const h = this.add.image((-125 + (864 * 0.63) / 2) * K, (455 + 1152 * 0.63) * K, 'heroe2').setOrigin(0.5, 1).setScale(hs);
     this.tweens.add({ targets: h, scaleY: hs * 1.01, duration: 2300, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     // tocar a Elena la hace hablar
     this.add.zone(291, 400, 170, 230).setInteractive({ useHandCursor: true }).on('pointerup', () => this.nextLine());
