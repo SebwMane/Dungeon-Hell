@@ -74,11 +74,11 @@ monstruos comunes son gris oscuro con tinte morado, cola y orejas rosadas, y ojo
 ### Héroe (`hero`)
 Arquero elfo adulto, capucha y capa verde oscuro gastada, armadura de cuero marrón con hebillas de bronce, carcaj
 con flechas de plumas blancas, arco largo con detalles dorados y un leve brillo cian. Cara seria y curtida,
-orejas puntiagudas, pelo castaño. Botas y brazales de cuero. Base aprobada: concept "héroe B", con proporciones adultas.
+orejas puntiagudas, pelo castaño. Botas y brazales de cuero. Aprobado: `docs/concepts/heroe-v2-aprobado.png`.
 
 ### Rata (`rata`)
 Rata gigante de alcantarilla, cuatro patas, encorvada. Pelaje gris oscuro con tinte morado, cola, orejas y patas
-rosadas, ojos morados brillantes, dientes grandes, grietas moradas en el lomo. Pose agresiva. Aprobada: concept "rata B".
+rosadas, ojos morados brillantes, dientes grandes, grietas moradas en el lomo. Pose agresiva. Aprobada: `docs/concepts/rata-b-aprobada.png`.
 
 ## Checklist de aprobación
 
