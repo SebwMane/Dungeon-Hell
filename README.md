@@ -68,9 +68,9 @@ src/
 - Pausa con Continuar, Reiniciar, Al Gremio, sonido y música.
 - Tutorial de 3 pasos con Elena en la primera partida del Umbral (`src/ui/combat/Tutorial.ts`); se puede saltar y repetir desde Ajustes.
 
-### Torre del Caos, botín al perder y balance (v0.11)
+### Torre Oscura, botín al perder y balance (v0.11)
 
-- Torre del Caos jugable (medallón EVENTO o botón TORRE): 4 pisos con criaturas de bruma y fuego mezcladas, 3 oleadas y un guardián por piso. Cada piso sube la vida y el daño de los enemigos, se abre al superar el anterior y da su propio premio. Se define en `src/data/tower.ts` y usa el mismo motor que las salas.
+- Torre Oscura jugable (medallón EVENTO o botón TORRE): 4 pisos con criaturas de bruma y fuego mezcladas, 3 oleadas y un guardián por piso. Cada piso sube la vida y el daño de los enemigos, se abre al superar el anterior y da su propio premio. Se define en `src/data/tower.ts` y usa el mismo motor que las salas.
 - Al perder recibes oro y experiencia según los enemigos que derrotaste (con tope).
 - Phaser y Three van en archivos aparte para que el navegador los guarde entre versiones.
 - Tests de niveles (`tests/niveles.test.ts`): datos válidos, reglas de la Torre y un bot más hábil que comprueba que cada sala se puede ganar.
@@ -107,6 +107,6 @@ el diseño sigue en 540 x 960 unidades.
 - Tienda: sigue siendo solo vista previa.
 - Más salas: en `mockups/` hay arte de la sala inundada, la cripta, la forja y la de hielo; faltan sus datos, sus criaturas y el tema visual en la vista 3D (hoy solo existen piedra y lava).
 - Dificultad: los pisos 3 y 4 de la Torre son mucho más duros que el 2. En la Sala 2, la mayoría de las derrotas son en la primera zona (sabuesos rápidos). Conviene probarlo con personas antes de mover números.
-- La ventana de la Torre todavía usa el estilo antiguo, no el kit pintado del Gremio.
+- Las ventanas del Gremio (Torre, Ajustes, Alquimista, Contratos, Héroe) todavía usan el estilo genérico, no el kit pintado.
 - Personajes: siguen siendo figuras 2D de pie, sin animación de pasos ni de ataque.
 

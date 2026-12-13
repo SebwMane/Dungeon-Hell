@@ -501,7 +501,7 @@ export class GuildScene extends Phaser.Scene {
   }
 
   private towerInfo(): void {
-    const c = modal(this, 'TORRE DEL CAOS', 150, 640);
+    const c = modal(this, 'TORRE OSCURA', 150, 640);
     c.add(this.fitImage('ic_torre', 270, 240, 120));
     c.add(txt(this, 270, 322, 'Cuatro pisos de criaturas de bruma y fuego mezcladas. Cada piso pega más fuerte y termina con un guardián.', 14, { body: true, wrap: 420 }));
     TOWER.floors.forEach((f, i) => {

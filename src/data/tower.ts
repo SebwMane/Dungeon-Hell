@@ -1,7 +1,7 @@
 import type { Rect } from '../core/math';
 import type { LevelDef, Solid, WaveDef } from './levels';
 
-// Torre del Caos: pisos cortos con oleadas mezcladas de ambos mundos y un guardián al final.
+// Torre Oscura: pisos cortos con oleadas mezcladas de ambos mundos y un guardián al final.
 // La dificultad sube por piso con los multiplicadores de `scaling`.
 
 const low = (x: number, y: number, w: number, h: number): Solid => ({ x, y, w, h, tall: false });
@@ -120,7 +120,7 @@ function buildFloor(f: FloorSpec): LevelDef {
 }
 
 export const TOWER = {
-  name: 'Torre del Caos',
+  name: 'Torre Oscura',
   floors: FLOORS.map((f) => ({ n: f.n, name: f.name, levelId: towerLevelId(f.n) })),
 };
 

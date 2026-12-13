@@ -179,7 +179,7 @@ export function heroBadge(scene: Phaser.Scene, x: number, y: number, s = 1): Pha
   return g;
 }
 
-/** Ícono de la Torre del Caos: torre oscura con rayos sobre cielo morado. */
+/** Ícono de la Torre Oscura: torre con rayos sobre cielo morado. */
 export function towerIcon(scene: Phaser.Scene, x: number, y: number, s = 1): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics({ x, y });
   g.fillStyle(0x2a1648, 1).fillCircle(0, 0, 32 * s);

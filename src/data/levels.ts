@@ -128,7 +128,7 @@ export const LEVELS: Record<string, LevelDef> = {
   },
 };
 
-// Pisos de la Torre del Caos: se generan en tower.ts y se juegan con el mismo motor.
+// Pisos de la Torre Oscura: se generan en tower.ts y se juegan con el mismo motor.
 Object.assign(LEVELS, TOWER_LEVELS);
 
 /** Misiones de la campaña, en orden de desbloqueo (la Torre va aparte). */

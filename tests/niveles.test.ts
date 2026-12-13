@@ -19,7 +19,7 @@ describe('datos', () => {
   });
 });
 
-describe('Torre del Caos', () => {
+describe('Torre Oscura', () => {
   it('hay 4 pisos y la dificultad no baja de un piso al siguiente', () => {
     const floors = [1, 2, 3, 4].map((n) => LEVELS[`torre_${n}`]);
     floors.forEach((f) => expect(f?.mode).toBe('torre'));
