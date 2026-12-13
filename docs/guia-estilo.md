@@ -8,8 +8,9 @@ se genera con el prompt base de abajo y se compara con las capturas de referenci
 ## Por qué falló la primera tanda de Meshy
 
 1. **Se generó desde texto.** Meshy inventa el estilo cuando solo recibe texto, y tiende al realismo gris.
-2. **Los prompts decían "dark fantasy".** Eso empuja a texturas sucias y apagadas. Nuestras referencias son
-   fantasía cálida y legible, con brillo morado y dorado, no grimdark.
+2. **El prompt no fijaba el tono.** "Dark fantasy" solo, sin más reglas, da texturas sucias y apagadas.
+   El tono buscado es **dark fantasy con matices de fantasía/anime**: mundo sombrío y amenazante, pintado y legible,
+   con caras de corte anime en los personajes del jugador.
 3. **No había proporciones ni paleta escritas.** Cada modelo salió con su propia escala, color y nivel de detalle.
 
 ## Flujo obligatorio (para no malgastar créditos)
@@ -24,18 +25,18 @@ se genera con el prompt base de abajo y se compara con las capturas de referenci
 ## Prompt base (copiar al inicio de cada prompt)
 
 ```
-Stylized fantasy mobile game art, painterly anime-inspired illustration, hand-painted textures,
-clean bold dark outlines, chunky readable silhouette, slightly exaggerated proportions,
-warm torchlight key light with soft cool rim light, saturated but not neon colors,
-gold and bronze accents, subtle purple arcane glow on corrupted elements,
-high detail on face and hands, smooth cel-like shading with soft gradients
+Dark fantasy mobile game art with subtle anime influence, painterly hand-painted illustration,
+moody and threatening atmosphere, deep shadows, clean bold dark outlines, chunky readable silhouette,
+warm torchlight key light against cold dark surroundings, desaturated stone and leather tones
+with saturated accents only on light sources, gold and bronze accents, purple arcane corruption glow,
+high detail on face and hands, smooth painterly shading
 ```
 
 Para el concept 2D se añade: `full body, front 3/4 view, plain neutral grey background, single character, game character concept`. Para el sprite de juego se usa la regla de la sección "Reglas de sprite".
 
 Para la hoja de giro antes de Meshy se añade: `character turnaround sheet, front side and back view, A-pose, plain white background, even lighting, no shadows`.
 
-**Prompt negativo:** `photorealistic, realistic skin pores, grimdark, gore, muddy colors, desaturated, blurry, thin lines, noisy texture, text, watermark, extra limbs`.
+**Prompt negativo:** `chibi, cute, big head, toddler proportions, cartoonish, bright cheerful colors, photorealistic, realistic skin pores, excessive gore, blurry, thin lines, noisy texture, text, watermark, extra limbs`.
 
 ## Paleta
 
@@ -53,10 +54,11 @@ monstruos comunes son gris oscuro con tinte morado, cola y orejas rosadas, y ojo
 
 ## Proporciones
 
-- **Humanoides (héroe, aliados, NPC):** estilizado heroico, unas 5 a 6 cabezas de alto. Cabeza y manos un poco
-  grandes, ojos expresivos de corte anime pero no chibi. Ejemplo: Elena y el arquero.
-- **Criaturas comunes (rata, sabueso):** cuerpo compacto y redondeado, cabeza grande, patas cortas.
-  Se tienen que reconocer a tamaño pequeño en la vista cenital.
+- **Humanoides (héroe, aliados, NPC):** adultos, unas 7 cabezas de alto, hombros y piernas largas.
+  **Nunca chibi**: cabeza de tamaño normal, ojos anime discretos, cara adulta. Ejemplo: Elena y el arquero.
+- **Criaturas comunes (rata, sabueso):** amenazantes, espalda encorvada, dientes y garras visibles,
+  ojos brillantes. Se tienen que reconocer a tamaño pequeño en la vista cenital. La rata B aprobada es el piso
+  mínimo de amenaza: lo siguiente debe dar más miedo, no menos.
 - **Jefes (Morak, Forjador):** masivos, hombros anchos, cuernos y grietas brillantes. Unas 2 veces el alto del héroe.
 - **Objetos (cofre, tótem):** formas gruesas y redondeadas, bordes metálicos dorados o de hierro, una fuente de brillo.
 
@@ -70,14 +72,13 @@ monstruos comunes son gris oscuro con tinte morado, cola y orejas rosadas, y ojo
 ## Fichas de personaje
 
 ### Héroe (`hero`)
-Arquero elfo joven, capucha y capa verde, armadura de cuero marrón con hebillas de bronce, carcaj con flechas
-de plumas blancas, arco largo con detalles dorados y un leve brillo cian. Cara amable y decidida, orejas
-puntiagudas, pelo castaño. Botas y brazales de cuero.
+Arquero elfo adulto, capucha y capa verde oscuro gastada, armadura de cuero marrón con hebillas de bronce, carcaj
+con flechas de plumas blancas, arco largo con detalles dorados y un leve brillo cian. Cara seria y curtida,
+orejas puntiagudas, pelo castaño. Botas y brazales de cuero. Base aprobada: concept "héroe B", con proporciones adultas.
 
 ### Rata (`rata`)
-Rata gigante de alcantarilla, cuatro patas, encorvada y regordeta. Pelaje gris oscuro con tinte morado, cola,
-orejas y patas rosadas, ojos rojos o morados brillantes, dientes grandes. Pose agresiva pero un poco cómica.
-Sin gore.
+Rata gigante de alcantarilla, cuatro patas, encorvada. Pelaje gris oscuro con tinte morado, cola, orejas y patas
+rosadas, ojos morados brillantes, dientes grandes, grietas moradas en el lomo. Pose agresiva. Aprobada: concept "rata B".
 
 ## Checklist de aprobación
 
