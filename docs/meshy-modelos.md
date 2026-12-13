@@ -1,5 +1,7 @@
 # Modelos 3D (Meshy) para Umbral de Piedra
 
+> Antes de generar cualquier modelo, leer [guia-estilo.md](guia-estilo.md): se parte de un concept 2D aprobado y se usa image-to-3D, nunca text-to-3D.
+
 El juego puede dibujar personajes y objetos del lobby con modelos 3D animados. Es opcional:
 si un modelo no está en `public/models/manifest.json`, o no carga, se sigue viendo la figura 2D de hoy.
 Por eso se pueden ir sumando modelos de a uno.
