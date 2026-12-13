@@ -34,7 +34,7 @@ Para generar la versión final: `npm run build` (queda en `dist/`).
 - Muro central por tramos: los huecos permiten cambiar de carril y empujar enemigos de un lado a otro. Empujar a un enemigo contra un muro le hace daño de impacto.
 - Mazo de 5 cartas con elixir (máximo 10): Escudero de Basalto, Ariete Errante, Ráfaga Repulsora, Empellón Lateral y Tótem Imán de Bruma.
 - Mejora "Flechas perforantes" al cerrar la oleada 2.
-- Lobby del Gremio (inicio) pintado en capas con las ilustraciones de Gemini: sala de fondo, Elena detrás del mostrador (respira, parpadea y salta al hablar), el arquero en primer plano, fuego de antorchas y polvo animados, e interfaz con el kit pintado (panel de diálogo, pergamino de misión, botones dorado y de piedra, pastillas, rango, engranaje). Toca a Elena o su diálogo para oír consejos. Tarjeta de misión con objetivo y premios (‹ › cambia de misión), Iniciar misión y Preparar mazo, cofre gratis cada 4 horas, Alquimista y Contratos en la ventana del Héroe. Gemas, energía, rango, ofertas y pase son solo visuales. Ajustes (engranaje) tiene un modo calco que muestra la maqueta encima para comparar. La Torre del Caos y la Tienda son solo vista previa.
+- Lobby del Gremio (inicio) pintado en capas con las ilustraciones de Gemini: sala de fondo, Elena detrás del mostrador (respira, parpadea y salta al hablar), el arquero en primer plano, fuego de antorchas y polvo animados, e interfaz con el kit pintado (panel de diálogo, pergamino de misión, botones dorado y de piedra, pastillas, rango, engranaje). Toca a Elena o su diálogo para oír consejos. Tarjeta de misión con objetivo y premios (‹ › cambia de misión), Iniciar misión y Preparar mazo, cofre gratis cada 4 horas, Alquimista y Contratos en la ventana del Héroe. Gemas, energía, rango, ofertas y pase son solo visuales. Ajustes (engranaje) tiene un modo calco que muestra la maqueta encima para comparar. La Tienda es solo vista previa.
 - Pantalla de victoria con recompensas y mejora de cartas.
 - El progreso se guarda en el navegador (localStorage).
 
@@ -68,6 +68,25 @@ src/
 - Pausa con Continuar, Reiniciar, Al Gremio, sonido y música.
 - Tutorial de 3 pasos con Elena en la primera partida del Umbral (`src/ui/combat/Tutorial.ts`); se puede saltar y repetir desde Ajustes.
 
+### Torre Oscura, botín al perder y balance (v0.11)
+
+- Torre Oscura jugable (medallón EVENTO o botón TORRE): 4 pisos con criaturas de bruma y fuego mezcladas, 3 oleadas y un guardián por piso. Cada piso sube la vida y el daño de los enemigos, se abre al superar el anterior y da su propio premio. Se define en `src/data/tower.ts` y usa el mismo motor que las salas.
+- Al perder recibes oro y experiencia según los enemigos que derrotaste (con tope).
+- Phaser y Three van en archivos aparte para que el navegador los guarde entre versiones.
+- Tests de niveles (`tests/niveles.test.ts`): datos válidos, reglas de la Torre y un bot más hábil que comprueba que cada sala se puede ganar.
+- `npm run balance`: porcentaje de partidas que gana el bot en cada nivel con el mazo inicial. Referencia actual:
+
+| Nivel | Gana el bot |
+|---|---|
+| Sala 1 · El Umbral de Piedra | ~80 % |
+| Sala 2 · El Abismo de Lava | ~95 % |
+| Torre, piso 1 | ~100 % |
+| Torre, piso 2 | ~70 % |
+| Torre, piso 3 | ~15 % |
+| Torre, piso 4 | ~5–25 % |
+
+El bot es una guía para comparar cambios, no la dificultad real: no apunta las cartas con intención.
+
 Las imágenes de `public/assets` son recortes de las maquetas en `mockups/`. Para regenerarlas: `npm run assets` (requiere Python 3 con Pillow). Las figuras sin fondo de la vista 2.5D (`cut_*.png`) salen de `python3 tools/make_cutouts.py mockups public/assets` (requiere `pip install "rembg[cpu]"`). Las capas del Gremio salen de `python3 tools/make_gremio.py mockups public/assets` (requiere numpy, scipy y opencv-python-headless), a partir de `mockups/gen2_*.jpg`.
 
 La vista 2.5D está en `src/ui/combat/three/`: el escenario es 3D con luces y sombras, y los personajes son figuras 2D de pie.
@@ -82,3 +101,16 @@ como app Android con Capacitor: `npm i @capacitor/core @capacitor/cli @capacitor
 
 El lienzo se dibuja a la densidad real de la pantalla (hasta 2x) con `src/ui/shared/hidpi.ts`;
 el diseño sigue en 540 x 960 unidades.
+
+### Modelos 3D opcionales (Meshy)
+
+Personajes de combate y objetos del lobby pueden usar modelos 3D animados (GLB) listados en `public/models/manifest.json`; sin modelo se usa la figura 2D. Guía, formato y lista de prompts en [`docs/meshy-modelos.md`](docs/meshy-modelos.md).
+
+## Pendiente
+
+- Tienda: sigue siendo solo vista previa.
+- Más salas: en `mockups/` hay arte de la sala inundada, la cripta, la forja y la de hielo; faltan sus datos, sus criaturas y el tema visual en la vista 3D (hoy solo existen piedra y lava).
+- Dificultad: los pisos 3 y 4 de la Torre son mucho más duros que el 2. En la Sala 2, la mayoría de las derrotas son en la primera zona (sabuesos rápidos). Conviene probarlo con personas antes de mover números.
+- Las ventanas del Gremio (Torre, Ajustes, Alquimista, Contratos, Héroe) todavía usan el estilo genérico, no el kit pintado.
+- Personajes: siguen siendo figuras 2D de pie, sin animación de pasos ni de ataque.
+

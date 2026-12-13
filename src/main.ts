@@ -8,6 +8,7 @@ import { BootScene } from './ui/shared/BootScene';
 import { DPR } from './ui/shared/hidpi';
 import { fpsMeter } from './ui/shared/FpsMeter';
 import { sound } from './ui/shared/Sound';
+import { modelLibrary } from './ui/shared/three/ModelLibrary';
 
 async function waitFonts(): Promise<void> {
   try {
@@ -24,6 +25,9 @@ async function waitFonts(): Promise<void> {
 
 // El audio solo puede arrancar después de un toque o una tecla.
 for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, () => sound.unlock(), { passive: true });
+
+// Modelos 3D opcionales: se cargan en segundo plano; mientras tanto (o si no hay) se usan las figuras 2D.
+void modelLibrary.preload();
 
 waitFonts().then(() => {
   const game = new Phaser.Game({

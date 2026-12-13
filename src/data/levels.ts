@@ -1,5 +1,6 @@
 import type { Rect } from '../core/math';
 import type { Element } from './elements';
+import { TOWER_LEVELS } from './tower';
 
 // Niveles recorribles, declarativos. Coordenadas: x de 40 a 500, y de 0 (salida, arriba) a length (inicio, abajo).
 export interface Hazard { kind: 'lava' | 'water' | 'spikes' | 'grate'; x: number; y: number; w: number; h: number; dps: number; on?: number; off?: number }
@@ -28,6 +29,9 @@ export interface LevelDef {
   recommended: string;
   rewardTable: string;
   thumb: string;
+  /** Multiplicadores de dificultad (la Torre los usa; las misiones no). */
+  scaling?: { hp: number; damage: number; bossHp: number };
+  mode?: 'mision' | 'torre';
 }
 
 const low = (x: number, y: number, w: number, h: number): Solid => ({ x, y, w, h, tall: false });
@@ -124,4 +128,8 @@ export const LEVELS: Record<string, LevelDef> = {
   },
 };
 
+// Pisos de la Torre Oscura: se generan en tower.ts y se juegan con el mismo motor.
+Object.assign(LEVELS, TOWER_LEVELS);
+
+/** Misiones de la campaña, en orden de desbloqueo (la Torre va aparte). */
 export const LEVEL_ORDER = ['umbral', 'lava'];

@@ -15,6 +15,7 @@ import { settings } from '../../meta/settings/Settings';
 import { runLog } from '../../meta/telemetry/RunLog';
 import { sound } from '../shared/Sound';
 import { setTutorialDone, tutorialDone } from '../combat/Tutorial';
+import { LobbyProps } from '../shared/three/PropRenderer';
 
 // Consejos de Elena al tocarla o tocar su diálogo.
 const TIPS = [
@@ -43,6 +44,7 @@ export class GuildScene extends Phaser.Scene {
   private lineIdx = 0;
   private lines: string[] = [];
   private tracing?: Phaser.GameObjects.Image;
+  private props!: LobbyProps;
 
   constructor() {
     super('Guild');
@@ -50,6 +52,7 @@ export class GuildScene extends Phaser.Scene {
 
   create(): void {
     hiDpi(this);
+    this.props = new LobbyProps(this);
     this.resTexts = [];
     this.mission = [];
     this.chestUi = [];
@@ -284,7 +287,7 @@ export class GuildScene extends Phaser.Scene {
     txt(this, 64, 212, '◷ 1d 12h', 10, { body: true, color: '#e8d6a8', strokeThickness: 2 });
     // Evento: Torre
     const ev = this.medallion(64, 270, 32, 0x2a1648, () => this.towerInfo());
-    ev.add(this.fitImage('ic_torre', 0, 0, 66));
+    ev.add(this.props.image('torre', 'ic_torre', 0, 0, 66));
     this.tag(64, 234, 'EVENTO', 0x8a1e3a, 62);
     txt(this, 64, 314, 'TORRE OSCURA\nEVENTO', 11, { serif: true, strokeThickness: 2, align: 'center' });
     // Pase (visual)
@@ -300,7 +303,7 @@ export class GuildScene extends Phaser.Scene {
 
   private rightColumn(): void {
     const sh = this.medallion(477, 150, 30, 0x1e3a3a, () => toast(this, 'La tienda llega en una próxima versión', 470));
-    sh.add(this.fitImage('nav_tienda', 0, 0, 58));
+    sh.add(this.props.image('tienda', 'nav_tienda', 0, 0, 58));
     this.tag(477, 114, 'TIENDA', 0x8a6a1a, 58);
     txt(this, 477, 190, 'OFERTAS', 11, { serif: true, strokeThickness: 2 });
     this.chest();
@@ -316,7 +319,7 @@ export class GuildScene extends Phaser.Scene {
       const glow = add(this.add.circle(x, y - 2, 44, 0x8fe8ff, 0.2).setBlendMode(Phaser.BlendModes.ADD));
       this.tweens.add({ targets: glow, alpha: 0.05, scale: 1.2, duration: 900, yoyo: true, repeat: -1 });
     }
-    const img = add(this.fitImage('obj_cofre', x, y, 92));
+    const img = add(this.props.image('cofre', 'obj_cofre', x, y, 92, 0));
     add(txt(this, x, y + 46, 'COFRE GRATIS', 12, { serif: true, strokeThickness: 2 }));
     if (left <= 0) {
       this.tweens.add({ targets: img, y: y - 5, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
@@ -501,11 +504,27 @@ export class GuildScene extends Phaser.Scene {
   }
 
   private towerInfo(): void {
-    const c = modal(this, 'TORRE DEL CAOS', 210, 470);
-    c.add(this.fitImage('ic_torre', 270, 330, 170));
-    c.add(txt(this, 270, 440, 'Sube pisos cada vez más difíciles, empuja enemigos al vacío y gana recompensas.', 14, { body: true, wrap: 420 }));
-    TOWER.floors.forEach((f, i) => c.add(txt(this, 270, 488 + i * 24, `Piso ${f.n}: ${f.name}`, 14, { color: '#c9a3ff' })));
-    c.add(txt(this, 270, 610, 'Llega en una próxima versión. Por ahora, juega las misiones del Gremio.', 13, { body: true, color: '#ffe08a', wrap: 420 }));
+    const c = modal(this, 'TORRE OSCURA', 150, 640);
+    c.add(this.fitImage('ic_torre', 270, 240, 120));
+    c.add(txt(this, 270, 322, 'Cuatro pisos de criaturas de bruma y fuego mezcladas. Cada piso pega más fuerte y termina con un guardián.', 14, { body: true, wrap: 420 }));
+    TOWER.floors.forEach((f, i) => {
+      const y = 400 + i * 86;
+      const unlocked = LobbyAndModeRouter.isTowerFloorUnlocked(f.n);
+      const cleared = progression.profile.roomsCleared.includes(f.levelId);
+      const lv = LEVELS[f.levelId];
+      c.add(panel(this, 50, y - 34, 440, 72, cleared ? 0x1f2a22 : 0x2a2233, unlocked ? 0x8a5ad0 : 0x4a4452));
+      c.add(txt(this, 70, y - 14, `PISO ${f.n} · ${f.name.toUpperCase()}`, 15, { origin: [0, 0.5], color: unlocked ? '#e0c8ff' : '#8a8494' }));
+      const info = cleared ? 'Superado · se puede repetir' : unlocked ? `Enemigos +${Math.round((lv.scaling!.hp - 1) * 100)} % de vida` : `Supera el piso ${f.n - 1} para abrirlo`;
+      c.add(txt(this, 70, y + 12, info, 12, { origin: [0, 0.5], body: true, color: cleared ? '#9be38f' : '#cfc6d8' }));
+      if (unlocked) {
+        c.add(button(this, 420, y, 110, 44, cleared ? 'REPETIR' : 'SUBIR', () => {
+          c.close();
+          this.cameras.main.fadeOut(250, 0, 0, 0);
+          this.cameras.main.once('camerafadeoutcomplete', () => LobbyAndModeRouter.startTower(this, f.n));
+        }, cleared ? 'dark' : 'purple', 15));
+      }
+    });
+    c.add(txt(this, 270, 760, 'Juegas con tu mazo actual. Cámbialo en PREPARAR MAZO.', 12, { body: true, color: '#ffe08a' }));
   }
 
   private alchemist(): void {

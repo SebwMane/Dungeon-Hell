@@ -725,7 +725,7 @@ export class BattleScene extends Phaser.Scene {
     if (this.ended) return;
     this.ended = true;
     const w = this.sim.world;
-    progression.recordBattle(w.stats, false, w.level.id);
+    const loot = progression.recordBattle(w.stats, false, w.level.id);
     this.logRun('derrota');
     sound.setMusic(null);
     sound.play('derrota');
@@ -737,9 +737,12 @@ export class BattleScene extends Phaser.Scene {
       const where = w.boss ? `Caíste ante ${w.boss.def.name}` : `Caíste en la zona ${Math.max(1, w.zoneIndex + 1)}`;
       c.add(txt(this, 270, 395, where, 17, { body: true }));
       c.add(txt(this, 270, 435, `Derrotados ${w.stats.kills}  ·  Golpes x2 ${w.stats.superEffective}  ·  Por trampas ${w.stats.hazardKills}`, 13, { body: true, color: '#d0c4dc' }));
-      c.add(txt(this, 270, 468, 'Consejo: elige cartas del elemento que vence a las criaturas del nivel.', 12, { body: true, color: '#ffe08a', wrap: 380 }));
-      c.add(button(this, 270, 530, 280, 56, 'REINTENTAR', () => this.scene.restart(this.setup), 'gold', 22));
-      c.add(button(this, 270, 600, 280, 46, 'CAMBIAR MAZO', () => this.scene.start('Prep', { levelId: w.level.id }), 'dark', 16));
+      if (loot && (loot.gold > 0 || loot.xp > 0)) {
+        c.add(txt(this, 270, 462, `Botín rescatado: +${loot.gold} oro  ·  +${loot.xp} EXP${loot.leveledUp ? '  ·  ¡Subiste de nivel!' : ''}`, 13, { body: true, color: '#9be38f' }));
+      }
+      c.add(txt(this, 270, 488, 'Consejo: elige cartas del elemento que vence a las criaturas del nivel.', 12, { body: true, color: '#ffe08a', wrap: 380 }));
+      c.add(button(this, 270, 548, 280, 56, 'REINTENTAR', () => this.scene.restart(this.setup), 'gold', 22));
+      c.add(button(this, 270, 614, 280, 46, 'CAMBIAR MAZO', () => this.scene.start('Prep', { levelId: w.level.id }), 'dark', 16));
     });
   }
 }

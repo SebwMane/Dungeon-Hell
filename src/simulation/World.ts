@@ -34,6 +34,7 @@ export class World {
   damageHero(amount: number, silent = false): void {
     if (this.phase === 'victory' || this.phase === 'defeat') return;
     const h = this.hero;
+    amount *= this.level.scaling?.damage ?? 1;
     h.hp = Math.max(0, h.hp - amount);
     h.hurtFlash = 0.25;
     this.stats.damageTaken += amount;

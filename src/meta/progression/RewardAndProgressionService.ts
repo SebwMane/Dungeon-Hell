@@ -23,7 +23,12 @@ class RewardAndProgression {
     return REWARD_TABLES[table];
   }
 
-  recordBattle(stats: CombatStats, won: boolean, roomId: string): void {
+  /** Premio de consolación al perder: algo de oro y experiencia por cada enemigo derrotado. */
+  consolation(stats: CombatStats): { gold: number; xp: number } {
+    return { gold: Math.min(400, stats.kills * 10), xp: Math.min(150, stats.kills * 6) };
+  }
+
+  recordBattle(stats: CombatStats, won: boolean, roomId: string): { gold: number; xp: number; leveledUp: boolean } | null {
     const s = this.profile.stats;
     for (const [type, n] of Object.entries(stats.killsByType)) s['kill_' + type] = (s['kill_' + type] ?? 0) + n;
     s.wall_slams = (s.wall_slams ?? 0) + stats.wallSlams;
@@ -33,8 +38,15 @@ class RewardAndProgression {
       if (!this.profile.roomsCleared.includes(roomId)) this.profile.roomsCleared.push(roomId);
       this.profile.trophies += 30;
     }
+    let loss: { gold: number; xp: number; leveledUp: boolean } | null = null;
+    if (!won) {
+      const c = this.consolation(stats);
+      this.profile.gold += c.gold;
+      loss = { ...c, leveledUp: this.addXp(c.xp) };
+    }
     this.profile.pendingBlessings = [];
     this.persist();
+    return loss;
   }
 
   claim(table: string): { leveledUp: boolean } {
