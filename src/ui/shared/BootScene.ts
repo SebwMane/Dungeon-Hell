@@ -7,7 +7,7 @@ const CUTS = ['hero', 'morak', 'escudero', 'ariete', 'totem', 'rata', 'encapucha
 const IMAGES = ['hero', 'morak_icon', 'forjador_icon', ...Object.values(CARDS).map((c) => c.texture)];
 const JPGS = ['level_umbral', 'level_lava'];
 // Ilustraciones generadas (recortadas con tools/make_characters.py)
-const WEBPS = ['heroe_retrato', 'heroe_frente', 'obj_cofre', 'ic_torre', 'ic_encargos', 'ic_contratos', 'ic_alquimista', 'ic_oro', 'ic_esencia', 'ic_llave', 'nav_mazo', 'nav_heroe', 'nav_gremio', 'nav_tienda'];
+const WEBPS = ['maqueta_gremio', 'heroe_retrato', 'heroe_frente', 'obj_cofre', 'ic_torre', 'ic_encargos', 'ic_contratos', 'ic_alquimista', 'ic_oro', 'ic_esencia', 'ic_llave', 'nav_mazo', 'nav_heroe', 'nav_gremio', 'nav_tienda'];
 
 export class BootScene extends Phaser.Scene {
   constructor() {

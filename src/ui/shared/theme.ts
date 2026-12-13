@@ -3,6 +3,8 @@ import { DPR } from './hidpi';
 
 export const FONT_TITLE = '"Lilita One", "Arial Black", Impact, sans-serif';
 export const FONT_BODY = '"Nunito", "Segoe UI", Roboto, Arial, sans-serif';
+/** Letra con remates para títulos y botones del Gremio (como en la maqueta). */
+export const FONT_SERIF = '"Cinzel", Georgia, "Times New Roman", serif';
 
 export const C = {
   gold: 0xf4c04e,
@@ -25,13 +27,14 @@ export interface TextOpts {
   body?: boolean;
   wrap?: number;
   bold?: boolean;
+  serif?: boolean;
 }
 
 export function txt(scene: Phaser.Scene, x: number, y: number, s: string, size: number, o: TextOpts = {}): Phaser.GameObjects.Text {
   const t = scene.add.text(x, y, s, {
-    fontFamily: o.body ? FONT_BODY : FONT_TITLE,
+    fontFamily: o.serif ? FONT_SERIF : o.body ? FONT_BODY : FONT_TITLE,
     fontSize: `${size}px`,
-    fontStyle: o.body ? (o.bold === false ? 'normal' : 'bold') : 'normal',
+    fontStyle: o.serif ? '900' : o.body ? (o.bold === false ? 'normal' : 'bold') : 'normal',
     color: o.color ?? '#ffffff',
     stroke: o.stroke ?? '#120c06',
     strokeThickness: o.strokeThickness ?? Math.max(2, Math.round(size / 7)),

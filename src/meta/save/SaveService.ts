@@ -9,6 +9,8 @@ export interface Profile {
   gold: number;
   essence: number;
   keys: number;
+  /** Gemas: solo visuales por ahora (no se ganan ni se gastan). */
+  gems?: number;
   deck: string[];
   cards: Record<string, { level: number; fragments: number }>;
   roomsCleared: string[];
