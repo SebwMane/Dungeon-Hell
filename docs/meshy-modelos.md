@@ -118,3 +118,9 @@ Cómo se preparan los GLB: Meshy entrega cada animación con la malla y texturas
 Antes de subirlos, el archivo principal se deja con texturas WebP de 1024 px y sin animaciones,
 y cada archivo `@animación` se deja solo con el esqueleto y la animación (40 a 140 KB). Se hizo con `@gltf-transform`.
 Los archivos originales de Meshy quedan en `public/models/meshy_output/`, que no se sube al repositorio.
+
+## Probar en el teléfono como página de Claude
+
+Las páginas de Claude no sirven archivos `.glb`. Para publicar el juego ahí: `npm run build`, borrar `dist/models/meshy_output`
+y correr `python3 tools/models_para_artifact.py dist`. Convierte cada GLB en `archivo.glb.json` (el GLB en base64) y
+actualiza el manifiesto; `ModelLibrary` carga esos archivos igual que un GLB.

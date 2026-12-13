@@ -106,6 +106,21 @@ export class ModelInstance {
   }
 }
 
+/**
+ * Carga un GLB. Acepta también `archivo.glb.json` ({"glb": "<base64>"}): sirve donde no se pueden
+ * publicar archivos .glb (por ejemplo, una página de Claude para probar en el teléfono).
+ */
+async function loadGltf(loader: GLTFLoader, url: string) {
+  if (!url.endsWith('.glb.json')) return loader.loadAsync(url);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: ${res.status}`);
+  const { glb } = (await res.json()) as { glb: string };
+  const bin = atob(glb);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return loader.parseAsync(bytes.buffer, url.slice(0, url.lastIndexOf('/') + 1));
+}
+
 class ModelLibraryImpl {
   private manifest: Manifest = { version: 1, characters: {}, props: {} };
   private loaded = new Map<string, Loaded>();
@@ -140,7 +155,7 @@ class ModelLibraryImpl {
 
   private async loadEntry(loader: GLTFLoader, base: string, e: ModelEntry): Promise<Loaded | null> {
     try {
-      const main = await loader.loadAsync(base + e.file);
+      const main = await loadGltf(loader, base + e.file);
       const clips: Partial<Record<ClipName, THREE.AnimationClip>> = {};
       for (const [name, ref] of Object.entries(e.clips ?? {}) as [ClipName, string][]) {
         if (ref.startsWith('#')) {
@@ -148,7 +163,7 @@ class ModelLibraryImpl {
           if (c) clips[name] = c;
         } else {
           try {
-            const g = await loader.loadAsync(base + ref);
+            const g = await loadGltf(loader, base + ref);
             if (g.animations[0]) clips[name] = g.animations[0];
           } catch (err) {
             console.warn(`Animación ${ref} no disponible`, err);
