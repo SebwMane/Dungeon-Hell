@@ -25,6 +25,13 @@ const HEIGHTS: Record<string, number> = {
 // Figuras con una imagen por dirección (assets/dir_<clave>_<0..4>.png): abajo, abajo-derecha,
 // derecha, arriba-derecha, arriba. Las direcciones hacia la izquierda se dibujan espejadas.
 const DIRECTIONAL = ['hero', 'rata'];
+// Animaciones cuadro a cuadro (assets/anim_<clave>_<nombre>_<n>.png), por dirección. Donde no hay,
+// la figura usa la animación por código sobre su imagen fija.
+/** faceLeft: los cuadros miran hacia la izquierda (se espejan al revés que las imágenes de dirección) */
+interface FrameAnim { dir: number; frames: number; fps: number; faceLeft?: boolean }
+const FRAME_ANIMS: Record<string, { walk?: FrameAnim; shoot?: FrameAnim }> = {
+  hero: { walk: { dir: 4, frames: 8, fps: 12 }, shoot: { dir: 4, frames: 7, fps: 14, faceLeft: true } },
+};
 const ALLY_TEX: Record<string, string> = { escudero: 'escudero', ariete: 'ariete', totem: 'totem', golem: 'golem_hielo' };
 
 export interface PreviewInfo { cardId: string; x: number; y: number; ok: boolean }
@@ -34,7 +41,7 @@ interface Figure {
   /** Modelo 3D animado (Meshy u otro), si existe para esta figura; la figura 2D queda oculta. */
   model?: ModelInstance; lastX?: number; lastZ?: number; yaw?: number;
   /** Animación 2D por código: dirección (0..4), espejo, fase de paso y temporizadores. */
-  dir?: number; flip?: boolean; ang?: number; step?: number; atkT?: number; hitT?: number; wasHit?: boolean; seed?: number;
+  dir?: number; flip?: boolean; ang?: number; anim?: string; animT?: number; step?: number; atkT?: number; hitT?: number; wasHit?: boolean; seed?: number;
   /** Simulación: posición, radio y color de la muerte, para disolver la figura al desaparecer. */
   simX?: number; simY?: number; simR?: number;
 }
@@ -58,6 +65,7 @@ export class BattleView3D {
   private arrows: THREE.Mesh[] = [];
   private bolts: THREE.Sprite[] = [];
   private dirTextures: Record<string, THREE.Texture[]> = {};
+  private animTextures: Record<string, THREE.Texture[]> = {};
   private ghosts: Ghost[] = [];
   private particles: Particle[] = [];
   private rings: RingFx[] = [];
@@ -116,6 +124,16 @@ export class BattleView3D {
       const t = loader.load(`assets/cut_${k}.png`);
       t.colorSpace = THREE.SRGBColorSpace;
       this.textures[k] = t;
+    }
+    for (const [k, anims] of Object.entries(FRAME_ANIMS)) {
+      for (const [name, a] of Object.entries(anims)) {
+        if (!a || !a.frames) continue;
+        this.animTextures[`${k}_${name}`] = Array.from({ length: a.frames }, (_, i) => {
+          const t = loader.load(`assets/anim_${k}_${name}_${i}.png`);
+          t.colorSpace = THREE.SRGBColorSpace;
+          return t;
+        });
+      }
     }
     for (const k of DIRECTIONAL) {
       this.dirTextures[k] = [0, 1, 2, 3, 4].map((i) => {
@@ -707,7 +725,11 @@ export class BattleView3D {
     const k = age < 0.25 ? 0.3 + 0.7 * Math.sin((age / 0.25) * Math.PI * 0.5) : 1;
     const img = (f.mat.map ?? this.textures[f.key]).image as HTMLImageElement | undefined;
     const aspect = img && img.width ? img.width / img.height : 0.9;
-    const h = HEIGHTS[f.key] ?? 6;
+    // Los cuadros de animación pueden traer un lienzo más alto (p. ej. el arco sobresale) con la figura
+    // a la misma escala de píxeles que la imagen de dirección: se compensa para que no encoja
+    const ref = (this.dirTextures[f.key]?.[0]?.image as HTMLImageElement | undefined)?.height;
+    const hk = ref && img && img.height ? img.height / ref : 1;
+    const h = (HEIGHTS[f.key] ?? 6) * hk;
     f.sprite.scale.set(h * aspect * k, h * k, 1);
     if (f.model) {
       f.model.root.position.set(x, 0, z);
@@ -771,15 +793,32 @@ export class BattleView3D {
       f.dir = Math.max(0, Math.min(4, Math.round((fromDown / Math.PI) * 4)));
       if (Math.abs(Math.cos(ang)) > 0.15) f.flip = Math.cos(ang) < 0;
     }
+    // Cuadro a cuadro si la figura tiene esa animación para la dirección actual
+    const anims = FRAME_ANIMS[f.key];
+    const which = o.attacking && anims?.shoot ? 'shoot' : moving && anims?.walk ? 'walk' : null;
+    const fa = which ? anims![which] : undefined;
+    const frames = which ? this.animTextures[`${f.key}_${which}`] : undefined;
+    let framed = false;
+    if (fa && frames && (f.dir ?? 0) === fa.dir) {
+      if (f.anim !== which) { f.anim = which!; f.animT = 0; }
+      f.animT = (f.animT ?? 0) + dt;
+      const tex = frames[Math.floor(f.animT * fa.fps) % frames.length];
+      if (tex.image) {
+        if (f.mat.map !== tex) { f.mat.map = tex; f.mat.needsUpdate = true; }
+        framed = true;
+      }
+    } else f.anim = undefined;
     const dirs = this.dirTextures[f.key];
-    if (dirs) {
+    if (dirs && !framed) {
       const tex = dirs[f.dir ?? 0];
       if (tex.image && f.mat.map !== tex) { f.mat.map = tex; f.mat.needsUpdate = true; }
     }
 
     const t = this.lastT + (f.seed ?? 0);
     let sx = 1, sy = 1, lift = 0, rot = 0, push = 0;
-    if (moving) {
+    if (framed) {
+      // los cuadros ya traen el movimiento; solo un balanceo mínimo
+    } else if (moving) {
       f.step = (f.step ?? 0) + dt * Math.min(16, 7 + speed * 0.25);
       lift = Math.abs(Math.sin(f.step)) * 0.45;
       rot = Math.sin(f.step) * 0.05;
@@ -789,7 +828,7 @@ export class BattleView3D {
       sy = 1 + b * 0.022;
       sx = 1 - b * 0.012;
     }
-    if (o.attacking) {
+    if (o.attacking && !framed) {
       f.atkT = (f.atkT ?? 0) + dt;
       const c = (f.atkT % 0.55) / 0.55; // ciclo: se echa atrás y embiste
       push = c < 0.6 ? -0.35 * (c / 0.6) : -0.35 + 1.25 * Math.sin(((c - 0.6) / 0.4) * Math.PI);
@@ -809,7 +848,8 @@ export class BattleView3D {
       sp.position.z += Math.sin(f.ang) * push * ZS;
     }
     sp.position.y += lift;
-    sp.scale.x *= sx * (f.flip ? -1 : 1);
+    const flip = framed && fa?.faceLeft ? !f.flip : f.flip;
+    sp.scale.x *= sx * (flip ? -1 : 1);
     sp.scale.y *= sy;
     f.mat.rotation = rot;
   }
