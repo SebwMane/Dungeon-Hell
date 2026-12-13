@@ -1,5 +1,7 @@
 # Dungeon-Hell
 
+> **Nueva versión para Android en Unity:** está en [`unity/`](unity/README.md). Este juego web queda como referencia de reglas y balance.
+
 ## Umbral de Piedra (demo)
 
 Demo jugable del juego vertical de carriles y empuje. Menús y HUD en Phaser 3, niveles 2.5D en Three.js, todo en TypeScript (Vite). La batalla necesita WebGL.
