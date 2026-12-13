@@ -31,7 +31,7 @@ gold and bronze accents, subtle purple arcane glow on corrupted elements,
 high detail on face and hands, smooth cel-like shading with soft gradients
 ```
 
-Para 2D se añade: `full body, front 3/4 view, plain neutral grey background, single character, game character concept`.
+Para el concept 2D se añade: `full body, front 3/4 view, plain neutral grey background, single character, game character concept`. Para el sprite de juego se usa la regla de la sección "Reglas de sprite".
 
 Para la hoja de giro antes de Meshy se añade: `character turnaround sheet, front side and back view, A-pose, plain white background, even lighting, no shadows`.
 
@@ -87,11 +87,58 @@ Sin gore.
 - [ ] Proporciones de su categoría.
 - [ ] Solo entonces se pasa a Meshy, y solo a vista previa.
 
-## 2D o 3D
+## 2D o 3D: decisión
 
-Las referencias son ilustración 2D. Hay dos caminos y conviene elegir uno antes de producir en serie:
+Las referencias son ilustración 2D (Gremio, Sala 1, Sala 5 Abismo de Lava, Sala 8 Forja Maldita).
+**Dirección elegida: personajes en sprites 2D pintados.** El escenario puede seguir dibujándose con la vista 3D
+actual (`BattleView3D`) o con fondos pintados; los personajes se dibujan como sprites planos encima, siempre
+mirando a cámara. Así se conserva la cámara, la colisión y el código de combate, y se gana el look de las capturas.
 
-- **Sprites 2D pintados:** el look más fiel a las capturas y más barato. Las animaciones se hacen por cuadros
-  o con rig 2D.
-- **3D con shader toon:** se mantiene el visor 3D actual, pero hay que sumar contorno y luz cálida en la escena,
-  y el resultado nunca será tan pictórico como la ilustración.
+### Reglas de sprite
+
+- **Ángulo fijo:** vista cenital 3/4 (cámara a unos 45 grados), la misma de las capturas de combate. Todos los
+  personajes se generan con ese ángulo, nunca de frente plano.
+- **Escala fija:** héroe = 1 unidad. Rata 0,55; encapuchado 0,8; bruto 1,1; jefes 2. Se dibujan sobre un lienzo
+  cuadrado de 512 px con los pies en el mismo punto (centro, a 85 % de la altura).
+- **Fondo transparente** y sombra de contacto aparte (la pone el juego), para que sirva en cualquier sala.
+- **Direcciones:** 5 (abajo, abajo-lado, lado, arriba-lado, arriba); las otras 3 se sacan espejando.
+- **Animaciones mínimas:** quieto (4 cuadros), caminar (6), atacar (4 a 6), golpe (2), muerte (4).
+- Añadir al prompt: `top-down 3/4 isometric view from above, game sprite, transparent background, consistent scale`.
+
+### Cómo animar sin que cada cuadro cambie de diseño
+
+Generar cuadro por cuadro con IA rompe la consistencia (cambia la cara, el arco, los colores). Por eso:
+
+1. **Personajes principales (héroe, aliados, jefes): sprite por piezas.** Se pinta el personaje en capas
+   (cabeza, torso, capa, brazos, piernas, arma) y se anima con huesos 2D en el juego o con Spine/DragonBones.
+   Es lo que usan la mayoría de juegos móviles con este look.
+2. **Criaturas comunes (ratas, sabuesos):** pocas animaciones y cortas; se puede usar la IA para los cuadros
+   clave partiendo siempre del sprite aprobado como referencia, y retocar a mano.
+
+### Progresión por nivel
+
+El sprite por piezas permite que el héroe cambie al subir de nivel sin redibujarlo entero:
+
+| Rango | Aspecto del héroe |
+|---|---|
+| 1 (novato) | cuero gastado, capucha simple, arco de madera |
+| 2 | refuerzos de bronce, capa con borde bordado, arco con puntas de metal |
+| 3 | hombreras de acero con runas cian, capa larga, arco con detalles dorados |
+| 4 (legendario) | armadura con filigrana dorada, capa con brillo, arco que emite luz |
+
+Cada rango cambia 2 o 3 piezas (torso, capa, arco) y deja la cara y la silueta, así el jugador reconoce siempre
+a su héroe. Los enemigos de élite usan el mismo sprite con otra paleta y un aura (morada en piedra, naranja en lava).
+
+### Biomas por piso
+
+Cada tramo de la torre tiene su set de losetas, su paleta de luz y sus enemigos:
+
+| Bioma | Ejemplo | Paleta | Elementos del set |
+|---|---|---|---|
+| Umbral de Piedra | Sala 1 | gris azulado, antorchas cálidas | losas, muros bajos, escombros, rejas |
+| Abismo de Lava | Sala 5 | gris oscuro y naranja | grietas con lava, pinchos, rejillas |
+| Forja Maldita | Sala 8 | negro, naranja y hierro | pasarelas de rejilla, yunques, calderos, grúas |
+| (siguientes) | | | a definir con la misma regla |
+
+Las losetas son piezas sueltas (suelo, borde, muro, esquina, decoración) del mismo ángulo cenital, para armar
+salas nuevas sin generar una imagen por sala.
