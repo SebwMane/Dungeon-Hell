@@ -47,17 +47,34 @@ namespace DungeonHell.View
         {
             if (lit && litBase != null) return litBase;
             if (!lit && unlitBase != null) return unlitBase;
+            // Los shaders de URP solo funcionan si URP está activo; con el pipeline integrado salen magenta,
+            // y al revés pasa lo mismo con Standard. Elegimos según el pipeline que esté corriendo.
+            bool urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null;
             // El menú "Dungeon Hell > Configurar proyecto" crea estos materiales para que sus shaders entren en el APK.
             var m = Resources.Load<Material>(lit ? "Materials/DH_Lit" : "Materials/DH_Unlit");
+            if (m != null && !Fits(m.shader, urp)) m = null;
             if (m == null)
             {
-                var sh = lit
-                    ? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard")
-                    : Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+                Shader sh = urp
+                    ? Shader.Find(lit ? "Universal Render Pipeline/Lit" : "Universal Render Pipeline/Unlit")
+                    : Shader.Find(lit ? "Standard" : "Unlit/Color");
+                if (sh == null) sh = Shader.Find(lit ? "Standard" : "Unlit/Color");
                 m = new Material(sh);
+                if (!urp && WarnOnce())
+                    Debug.LogWarning("[Dungeon Hell] URP no está activo: usando materiales básicos. Corre 'Dungeon Hell > Configurar proyecto' para activar URP.");
             }
             if (lit) litBase = m; else unlitBase = m;
             return m;
+        }
+
+        static bool warned;
+        static bool WarnOnce() { if (warned) return false; warned = true; return true; }
+
+        static bool Fits(Shader sh, bool urp)
+        {
+            if (sh == null || !sh.isSupported) return false;
+            bool isUrpShader = sh.name.StartsWith("Universal Render Pipeline");
+            return urp == isUrpShader;
         }
 
         public static Material Lit(Color c, float smooth = 0.15f)
