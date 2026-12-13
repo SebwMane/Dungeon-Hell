@@ -93,7 +93,7 @@ por `this.props.image('<clave>', '<imagen>', x, y, tamaño)` y se agrega la clav
 
 ## Cómo agregar un modelo
 
-1. Generarlo en Meshy (texto a 3D, refinado con textura; luego rig y animaciones si es un personaje).
+1. Aprobar primero el concept 2D según [guia-estilo.md](guia-estilo.md). Luego generarlo en Meshy con imagen a 3D (nunca texto a 3D): vista previa, y solo si pasa la revisión, textura, rig y animaciones.
 2. Descargar los GLB a `public/models/` con los nombres de arriba.
 3. Agregar la entrada en `public/models/manifest.json`.
 4. `npm run dev` y revisar el combate o el Gremio. Si algo no carga, la consola muestra
