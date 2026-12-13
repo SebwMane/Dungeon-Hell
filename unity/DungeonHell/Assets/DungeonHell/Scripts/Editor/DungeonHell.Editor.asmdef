@@ -1,0 +1,13 @@
+{
+  "name": "DungeonHell.Editor",
+  "rootNamespace": "DungeonHell.EditorTools",
+  "references": ["DungeonHell.Sim", "DungeonHell.Game", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "autoReferenced": true,
+  "noEngineReferences": false,
+  "versionDefines": [
+    { "name": "com.unity.render-pipelines.universal", "expression": "1.0.0", "define": "DH_URP" }
+  ]
+}
