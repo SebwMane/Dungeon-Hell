@@ -1,0 +1,562 @@
+[
+ {
+  "level": "umbral",
+  "profile": "habil",
+  "deck": "inicial",
+  "n": 200,
+  "winRate": 0.415,
+  "minutes": 1.117616666666624,
+  "minutesWin": 1.2120481927710374,
+  "hpLeftWin": 0.19726177437020814,
+  "lossAt": {
+   "zona1": 0,
+   "zona2": 0,
+   "zona3": 0,
+   "jefe": 0.585
+  },
+  "bossHpLeftOnLoss": 0.26934852801518827,
+  "cards": 18.91,
+  "slams": 1.38,
+  "x2": 16.61,
+  "hazardKills": 0.065,
+  "dmgShare": [
+   0.23635874160948264,
+   0.12514535744246832,
+   0.12659641848198241,
+   0.44600857678726846
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "umbral",
+  "profile": "habil",
+  "deck": "inicial_v010",
+  "n": 200,
+  "winRate": 0.05,
+  "minutes": 1.3221569444443906,
+  "minutesWin": 1.470611111111049,
+  "hpLeftWin": 0.22181818181818183,
+  "lossAt": {
+   "zona1": 0,
+   "zona2": 0,
+   "zona3": 0,
+   "jefe": 0.95
+  },
+  "bossHpLeftOnLoss": 0.2194541910331386,
+  "cards": 22.94,
+  "slams": 2.585,
+  "x2": 0,
+  "hazardKills": 0.08,
+  "dmgShare": [
+   0.11311880419405944,
+   0.126065943668699,
+   0.10320979827521401,
+   0.5658510361459723
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "umbral",
+  "profile": "habil",
+  "deck": "agua",
+  "n": 200,
+  "winRate": 0.655,
+  "minutes": 3.1516305555543327,
+  "minutesWin": 1.1970610687022445,
+  "hpLeftWin": 0.6684247050659271,
+  "lossAt": {
+   "zona1": 0.015,
+   "zona2": 0.33,
+   "zona3": 0,
+   "jefe": 0
+  },
+  "bossHpLeftOnLoss": 0,
+  "cards": 50.945,
+  "slams": 0.015,
+  "x2": 0,
+  "hazardKills": 0.01,
+  "dmgShare": [
+   0.23718075801114108,
+   0.39639926190097513,
+   0.0685225165952458,
+   0.2888781896966778
+  ],
+  "timeout": 0.145
+ },
+ {
+  "level": "umbral",
+  "profile": "habil",
+  "deck": "fuego",
+  "n": 200,
+  "winRate": 0.45,
+  "minutes": 1.128618055555513,
+  "minutesWin": 1.2043796296295828,
+  "hpLeftWin": 0.1622222222222223,
+  "lossAt": {
+   "zona1": 0,
+   "zona2": 0.005,
+   "zona3": 0.005,
+   "jefe": 0.54
+  },
+  "bossHpLeftOnLoss": 0.21130955647004435,
+  "cards": 19.845,
+  "slams": 1.285,
+  "x2": 15.8,
+  "hazardKills": 0.1,
+  "dmgShare": [
+   0.23051569596848764,
+   0.12622202571557423,
+   0.12546726154588217,
+   0.4605624556185274
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "umbral",
+  "profile": "habil",
+  "deck": "mixto",
+  "n": 200,
+  "winRate": 0.605,
+  "minutes": 1.2308791666666177,
+  "minutesWin": 1.2843893480256605,
+  "hpLeftWin": 0.22073628850488344,
+  "lossAt": {
+   "zona1": 0,
+   "zona2": 0.005,
+   "zona3": 0.005,
+   "jefe": 0.385
+  },
+  "bossHpLeftOnLoss": 0.18040596440595832,
+  "cards": 17.965,
+  "slams": 1.8,
+  "x2": 5.395,
+  "hazardKills": 0.09,
+  "dmgShare": [
+   0.18035650347890889,
+   0.07949959840134682,
+   0.12227348384412161,
+   0.5719151901061578
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "umbral",
+  "profile": "novato",
+  "deck": "inicial",
+  "n": 200,
+  "winRate": 0,
+  "minutes": 0.4381236111111043,
+  "minutesWin": 0,
+  "hpLeftWin": 0,
+  "lossAt": {
+   "zona1": 0.335,
+   "zona2": 0.15,
+   "zona3": 0.415,
+   "jefe": 0.1
+  },
+  "bossHpLeftOnLoss": 0.4967999999999959,
+  "cards": 5.835,
+  "slams": 0.98,
+  "x2": 3.27,
+  "hazardKills": 0.135,
+  "dmgShare": [
+   0.6379228358101195,
+   0.09961958158954148,
+   0.15923672332278557,
+   0.026066627994114477
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "umbral",
+  "profile": "novato",
+  "deck": "inicial_v010",
+  "n": 200,
+  "winRate": 0.005,
+  "minutes": 0.48311249999999023,
+  "minutesWin": 1.1369444444444015,
+  "hpLeftWin": 0.21818181818181817,
+  "lossAt": {
+   "zona1": 0.395,
+   "zona2": 0.055,
+   "zona3": 0.425,
+   "jefe": 0.12
+  },
+  "bossHpLeftOnLoss": 0.5724320987654322,
+  "cards": 6.755,
+  "slams": 1.385,
+  "x2": 0,
+  "hazardKills": 0.105,
+  "dmgShare": [
+   0.6372105204085451,
+   0.07037923852993627,
+   0.1818798558369811,
+   0.034082831381645404
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "umbral",
+  "profile": "novato",
+  "deck": "agua",
+  "n": 200,
+  "winRate": 0.03,
+  "minutes": 0.46838611111110245,
+  "minutesWin": 1.0874537037036633,
+  "hpLeftWin": 0.10454545454545455,
+  "lossAt": {
+   "zona1": 0.385,
+   "zona2": 0.12,
+   "zona3": 0.32,
+   "jefe": 0.145
+  },
+  "bossHpLeftOnLoss": 0.46569604086845273,
+  "cards": 6.115,
+  "slams": 0.84,
+  "x2": 0,
+  "hazardKills": 0.05,
+  "dmgShare": [
+   0.6381047551854095,
+   0.10478029331050195,
+   0.1477348906927522,
+   0.044215014022762844
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "umbral",
+  "profile": "novato",
+  "deck": "fuego",
+  "n": 200,
+  "winRate": 0,
+  "minutes": 0.39822083333332814,
+  "minutesWin": 0,
+  "hpLeftWin": 0,
+  "lossAt": {
+   "zona1": 0.385,
+   "zona2": 0.16,
+   "zona3": 0.37,
+   "jefe": 0.085
+  },
+  "bossHpLeftOnLoss": 0.6289847494553323,
+  "cards": 5.635,
+  "slams": 1.185,
+  "x2": 3.37,
+  "hazardKills": 0.12,
+  "dmgShare": [
+   0.6647711340102012,
+   0.10288548742809647,
+   0.13802568189913683,
+   0.019704781946377738
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "umbral",
+  "profile": "novato",
+  "deck": "mixto",
+  "n": 200,
+  "winRate": 0.005,
+  "minutes": 0.43840833333332585,
+  "minutesWin": 1.0174999999999637,
+  "hpLeftWin": 0.16363636363636364,
+  "lossAt": {
+   "zona1": 0.38,
+   "zona2": 0.08,
+   "zona3": 0.43,
+   "jefe": 0.105
+  },
+  "bossHpLeftOnLoss": 0.5182081128747761,
+  "cards": 5.41,
+  "slams": 1.2,
+  "x2": 1.595,
+  "hazardKills": 0.11,
+  "dmgShare": [
+   0.6407348164775057,
+   0.09740727426225881,
+   0.16190162447751555,
+   0.029986885434816115
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "lava",
+  "profile": "habil",
+  "deck": "inicial",
+  "n": 200,
+  "winRate": 0.305,
+  "minutes": 1.1684611111110665,
+  "minutesWin": 1.4287477231329093,
+  "hpLeftWin": 0.2538002980625932,
+  "lossAt": {
+   "zona1": 0,
+   "zona2": 0,
+   "zona3": 0,
+   "jefe": 0.695
+  },
+  "bossHpLeftOnLoss": 0.42936906474820163,
+  "cards": 27.325,
+  "slams": 0.08,
+  "x2": 3.575,
+  "hazardKills": 0.025,
+  "dmgShare": [
+   0.10979822141851618,
+   0.14371258855710567,
+   0.11533311205978965,
+   0.5103636134732698
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "lava",
+  "profile": "habil",
+  "deck": "inicial_v010",
+  "n": 200,
+  "winRate": 0.08,
+  "minutes": 1.2761013888888444,
+  "minutesWin": 1.8869791666666118,
+  "hpLeftWin": 0.14886363636363636,
+  "lossAt": {
+   "zona1": 0,
+   "zona2": 0.015,
+   "zona3": 0.01,
+   "jefe": 0.895
+  },
+  "bossHpLeftOnLoss": 0.6360877094972066,
+  "cards": 22.15,
+  "slams": 1.46,
+  "x2": 0,
+  "hazardKills": 0.14,
+  "dmgShare": [
+   0.04564159706975877,
+   0.2829492172416457,
+   0.14589424212001187,
+   0.40133273022142285
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "lava",
+  "profile": "habil",
+  "deck": "agua",
+  "n": 200,
+  "winRate": 0.805,
+  "minutes": 1.0184291666666299,
+  "minutesWin": 1.045524499654896,
+  "hpLeftWin": 0.3541501976284582,
+  "lossAt": {
+   "zona1": 0,
+   "zona2": 0.04,
+   "zona3": 0,
+   "jefe": 0.155
+  },
+  "bossHpLeftOnLoss": 0.08415483870967398,
+  "cards": 19.665,
+  "slams": 0.4,
+  "x2": 748.475,
+  "hazardKills": 0.115,
+  "dmgShare": [
+   0.06261689566008394,
+   0.13165900705547273,
+   0.07547754751627603,
+   0.6942707925227666
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "lava",
+  "profile": "habil",
+  "deck": "fuego",
+  "n": 200,
+  "winRate": 0.075,
+  "minutes": 0.992877777777742,
+  "minutesWin": 1.447851851851791,
+  "hpLeftWin": 0.12242424242424241,
+  "lossAt": {
+   "zona1": 0,
+   "zona2": 0,
+   "zona3": 0,
+   "jefe": 0.925
+  },
+  "bossHpLeftOnLoss": 0.5780567567567563,
+  "cards": 25.955,
+  "slams": 0.44,
+  "x2": 2.79,
+  "hazardKills": 0.03,
+  "dmgShare": [
+   0.12025923669660916,
+   0.20130373284486172,
+   0.10466246488760365,
+   0.44273861488084076
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "lava",
+  "profile": "habil",
+  "deck": "mixto",
+  "n": 200,
+  "winRate": 0.41,
+  "minutes": 1.0269944444444075,
+  "minutesWin": 1.1990413279132328,
+  "hpLeftWin": 0.26917960088691806,
+  "lossAt": {
+   "zona1": 0.005,
+   "zona2": 0.005,
+   "zona3": 0,
+   "jefe": 0.58
+  },
+  "bossHpLeftOnLoss": 0.43306982758620693,
+  "cards": 17.065,
+  "slams": 1.985,
+  "x2": 74.405,
+  "hazardKills": 0.02,
+  "dmgShare": [
+   0.1279035774539747,
+   0.18177612940871238,
+   0.04649246082481857,
+   0.5483421798154632
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "lava",
+  "profile": "novato",
+  "deck": "inicial",
+  "n": 200,
+  "winRate": 0,
+  "minutes": 0.4064902777777682,
+  "minutesWin": 0,
+  "hpLeftWin": 0,
+  "lossAt": {
+   "zona1": 0.575,
+   "zona2": 0.09,
+   "zona3": 0.03,
+   "jefe": 0.305
+  },
+  "bossHpLeftOnLoss": 0.7860360655737706,
+  "cards": 5.82,
+  "slams": 0.665,
+  "x2": 0.925,
+  "hazardKills": 0.065,
+  "dmgShare": [
+   0.7508166163791196,
+   0.04945726321303754,
+   0.04371392933296221,
+   0.07007197921871866
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "lava",
+  "profile": "novato",
+  "deck": "inicial_v010",
+  "n": 200,
+  "winRate": 0,
+  "minutes": 0.4837749999999877,
+  "minutesWin": 0,
+  "hpLeftWin": 0,
+  "lossAt": {
+   "zona1": 0.515,
+   "zona2": 0.18,
+   "zona3": 0.04,
+   "jefe": 0.265
+  },
+  "bossHpLeftOnLoss": 0.7782622641509435,
+  "cards": 6.305,
+  "slams": 0.865,
+  "x2": 0,
+  "hazardKills": 0.07,
+  "dmgShare": [
+   0.7260622237558563,
+   0.08234929946260867,
+   0.03333959190715671,
+   0.07398649162958065
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "lava",
+  "profile": "novato",
+  "deck": "agua",
+  "n": 200,
+  "winRate": 0.01,
+  "minutes": 0.5751194444444304,
+  "minutesWin": 1.0736111111110715,
+  "hpLeftWin": 0.2090909090909091,
+  "lossAt": {
+   "zona1": 0.18,
+   "zona2": 0.295,
+   "zona3": 0.07,
+   "jefe": 0.445
+  },
+  "bossHpLeftOnLoss": 0.682169288389512,
+  "cards": 7.68,
+  "slams": 0.435,
+  "x2": 278.83,
+  "hazardKills": 0.1,
+  "dmgShare": [
+   0.5539867380556321,
+   0.16635212652435535,
+   0.0828289041421445,
+   0.09782198425901369
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "lava",
+  "profile": "novato",
+  "deck": "fuego",
+  "n": 200,
+  "winRate": 0,
+  "minutes": 0.25702222222221943,
+  "minutesWin": 0,
+  "hpLeftWin": 0,
+  "lossAt": {
+   "zona1": 0.68,
+   "zona2": 0.155,
+   "zona3": 0.045,
+   "jefe": 0.12
+  },
+  "bossHpLeftOnLoss": 0.8454541666666667,
+  "cards": 3.8,
+  "slams": 0.795,
+  "x2": 0.55,
+  "hazardKills": 0.02,
+  "dmgShare": [
+   0.8283442135859339,
+   0.0468952574305014,
+   0.017811393098657414,
+   0.02677767261770944
+  ],
+  "timeout": 0
+ },
+ {
+  "level": "lava",
+  "profile": "novato",
+  "deck": "mixto",
+  "n": 200,
+  "winRate": 0,
+  "minutes": 0.3594791666666592,
+  "minutesWin": 0,
+  "hpLeftWin": 0,
+  "lossAt": {
+   "zona1": 0.6,
+   "zona2": 0.125,
+   "zona3": 0.035,
+   "jefe": 0.24
+  },
+  "bossHpLeftOnLoss": 0.7908020833333335,
+  "cards": 4.435,
+  "slams": 0.285,
+  "x2": 6.445,
+  "hazardKills": 0.02,
+  "dmgShare": [
+   0.7714755595214638,
+   0.06304149330234414,
+   0.03568019340714084,
+   0.04311194579619635
+  ],
+  "timeout": 0
+ }
+]

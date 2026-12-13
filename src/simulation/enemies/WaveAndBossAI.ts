@@ -138,6 +138,14 @@ export class WaveAndBossAI {
           const clear = !this.lanes.lineBlocked(e.x, e.y, h.x, h.y);
           if (dHero < r.keep * 0.6) { dirX = -dirX; dirY = -dirY; speed *= 0.6; }
           else if (dHero < r.keep && clear) speed = 0;
+          else if (!clear && e.sideT <= 0) {
+            // Sin línea de tiro (un pilar en medio): se corre de costado hacia el lado que la despeja.
+            // Antes se quedaba quieto detrás del pilar y la zona nunca terminaba.
+            const px = -dirY, py = dirX;
+            const left = !this.lanes.lineBlocked(e.x + px * 50, e.y + py * 50, h.x, h.y);
+            const right = !this.lanes.lineBlocked(e.x - px * 50, e.y - py * 50, h.x, h.y);
+            if (left || right) { e.sideDir = left ? 1 : -1; e.sideT = 0.6; }
+          }
           if (dHero < r.keep * 1.4 && clear) {
             e.fireCd -= dt;
             if (e.fireCd <= 0) {
@@ -280,7 +288,8 @@ export class WaveAndBossAI {
     } else if (action === 'volley') {
       b.state = 'volley';
       b.bursts = b.def.volley.bursts + (enraged ? 1 : 0);
-      b.timer = 0.3;
+      b.timer = b.def.volley.windup; // aviso antes de la primera ráfaga (antes 0,3 s sin aviso)
+      w.bus.emit('OnBossWindup', { kind: 'volley', duration: b.timer });
     } else {
       b.state = 'summon';
       b.timer = 0.6;

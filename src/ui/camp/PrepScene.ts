@@ -88,7 +88,17 @@ export class PrepScene extends Phaser.Scene {
     this.add2(txt(this, 40, 424, lv.terrainText, 11, { body: true, origin: [0, 0.5], align: 'left', wrap: 460, bold: false }));
 
     // Tabla de elementos
-    this.add2(txt(this, 270, 456, BEATS_TEXT.join('  ·  '), 11, { body: true, color: '#cfc6d8' }));
+    // Consejo de Elena según el mazo (fase de balance): si no trae el elemento fuerte o trae varias cartas débiles
+    const strongEl = (Object.keys(ELEMENTS) as (keyof typeof ELEMENTS)[]).find((e) => elementMult(e, lv.mainElement) === 2);
+    const strong = p.deck.filter((id) => elementMult(CARDS[id].element, lv.mainElement) > 1).length;
+    const weak = p.deck.filter((id) => elementMult(CARDS[id].element, lv.mainElement) < 1).length;
+    const strongName = strongEl ? ELEMENTS[strongEl].name : '';
+    const advice = weak >= 2
+      ? `Elena: ${weak} de tus cartas hacen la mitad de daño aquí. Prueba cambiarlas por ${strongName}.`
+      : strong === 0 && strongEl
+        ? `Elena: tu mazo no trae ${strongName}, y el jefe solo recibe daño completo de su debilidad.`
+        : '';
+    this.add2(txt(this, 270, 456, advice || BEATS_TEXT.join('  ·  '), 11, { body: true, color: advice ? '#ffe08a' : '#cfc6d8', wrap: 490 }));
 
     // Mazo
     this.add2(txt(this, 24, 482, `TU MAZO (${p.deck.length}/${DECK_SIZE})`, 15, { origin: [0, 0.5], color: '#ffe08a' }));

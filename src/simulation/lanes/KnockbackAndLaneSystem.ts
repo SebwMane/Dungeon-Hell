@@ -96,7 +96,8 @@ export class KnockbackAndLaneSystem {
 
   /** ¿Un muro alto o un portón cerrado tapa la línea de tiro? Los muros bajos no tapan. */
   lineBlocked(x1: number, y1: number, x2: number, y2: number): boolean {
-    return this.solids().some((r) => (!('tall' in r) || (r as { tall: boolean }).tall) && segmentHitsRect(x1, y1, x2, y2, r));
+    // El margen de 6 cubre el radio de flechas y proyectiles, que chocan antes que su centro.
+    return this.solids().some((r) => (!('tall' in r) || (r as { tall: boolean }).tall) && segmentHitsRect(x1, y1, x2, y2, r, 6));
   }
 
   pointInSolid(x: number, y: number): boolean {

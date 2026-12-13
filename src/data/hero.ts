@@ -1,5 +1,6 @@
 export const HERO = {
-  hp: 110,
+  hp: 120, // v0.11: era 110; el simulador mostró que los novatos morían en la zona 1
+  zoneHeal: 25, // vida que recupera al despejar una zona (era 15)
   radius: 22,
   moveSpeed: 330,
   stopDelay: 0.12,

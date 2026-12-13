@@ -26,7 +26,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
     id: 'encapuchado', name: 'Acólito de bruma', token: 'encapuchado', element: 'bruma', type: 'humanoide', hp: 48, speed: 42, radius: 18, mass: 1, meleeDps: 5,
     ranged: { interval: 2.4, damage: 9, speed: 260, keep: 260 },
   },
-  bruto: { id: 'bruto', name: 'Bruto sombrío', token: 'bruto', element: 'bruma', type: 'demonio', hp: 160, speed: 34, radius: 25, mass: 2.6, meleeDps: 18 },
+  bruto: { id: 'bruto', name: 'Bruto sombrío', token: 'bruto', element: 'bruma', type: 'demonio', hp: 160, speed: 34, radius: 25, mass: 2.6, meleeDps: 15 }, // v0.11: golpe 18 -> 15
   sabueso: { id: 'sabueso', name: 'Sabueso de magma', token: 'sabueso', element: 'fuego', type: 'bestia', hp: 40, speed: 90, radius: 18, mass: 1, meleeDps: 10 },
   engendro: { id: 'engendro', name: 'Engendro de lava', token: 'engendro', element: 'fuego', type: 'elemental', hp: 70, speed: 50, radius: 19, mass: 1.4, meleeDps: 14 },
   piromante: {
@@ -51,26 +51,32 @@ export interface BossDef {
   radius: number;
   mass: number;
   charge: { telegraph: number; speed: number; damage: number };
-  volley: { bursts: number; bolts: number; spread: number; damage: number; speed: number; gap: number };
+  volley: { bursts: number; bolts: number; spread: number; damage: number; speed: number; gap: number; windup: number };
   summon: { type: string; count: number };
   idle: number;
+  /** Daño que recibe de lo que no es su debilidad (flechas normales, choques, elementos neutrales). Obliga a llevar el elemento correcto. */
+  neutralTaken: number;
 }
 
 export const BOSSES: Record<string, BossDef> = {
   morak: {
     id: 'morak', name: 'Morak', title: 'Guardián del Umbral', token: 'morak', icon: 'morak_icon', element: 'bruma', type: 'demonio',
-    hp: 1350, radius: 46, mass: 6,
-    charge: { telegraph: 1.4, speed: 540, damage: 30 },
-    volley: { bursts: 3, bolts: 5, spread: 0.55, damage: 10, speed: 250, gap: 0.6 },
+    // v0.11: vida 1350 -> 1250, embestida 30 -> 26 y aviso 1.4 -> 1.6 s; la ráfaga ahora avisa 0.8 s antes
+    hp: 1250, radius: 46, mass: 6,
+    charge: { telegraph: 1.6, speed: 540, damage: 26 },
+    volley: { bursts: 3, bolts: 5, spread: 0.55, damage: 10, speed: 250, gap: 0.6, windup: 0.8 },
     summon: { type: 'rata', count: 3 },
     idle: 1.3,
+    neutralTaken: 0.65,
   },
   forjador: {
     id: 'forjador', name: 'Forjador Infernal', title: 'Señor del Abismo', token: 'forjador', icon: 'forjador_icon', element: 'fuego', type: 'demonio',
-    hp: 2000, radius: 46, mass: 7,
-    charge: { telegraph: 1.2, speed: 560, damage: 34 },
-    volley: { bursts: 3, bolts: 6, spread: 0.7, damage: 11, speed: 270, gap: 0.55 },
+    // v0.11: vida 2000 -> 1850, embestida 34 -> 30 y aviso 1.2 -> 1.4 s; la ráfaga avisa 0.7 s antes
+    hp: 1850, radius: 46, mass: 7,
+    charge: { telegraph: 1.4, speed: 560, damage: 30 },
+    volley: { bursts: 3, bolts: 6, spread: 0.7, damage: 11, speed: 270, gap: 0.55, windup: 0.7 },
     summon: { type: 'sabueso', count: 2 },
     idle: 1.1,
+    neutralTaken: 0.65,
   },
 };

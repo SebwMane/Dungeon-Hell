@@ -19,6 +19,7 @@ export interface GameEvents {
   OnHazardKill: { x: number; y: number; kind: string };
   OnUpgradeGained: { id: string; name: string; desc: string };
   OnBossTelegraph: { x: number; duration: number };
+  OnBossWindup: { kind: 'volley'; duration: number };
   OnBossDefeated: { bossId: string };
   OnBanner: { text: string; sub?: string };
   OnRewardsClaimed: { gold: number; essence: number; keys: number; xp: number };
