@@ -61,6 +61,13 @@ src/
 - Sonido hecho por código con Web Audio (`src/ui/shared/Sound.ts`): efectos y dos músicas, sin archivos ni licencias.
 - Pruebas de la simulación con Vitest: `npm test` (también corren en `npm run build`). `tests/bot.ts` es un jugador automático simple para pruebas y, más adelante, para el simulador de balance.
 
+### Controles y tutorial (v0.10)
+
+- Al arrastrar en el campo aparece un pad que muestra hacia dónde mueves al héroe.
+- Al arrastrar una carta: gris y "Suéltala aquí para cancelar" sobre la mano; rojo con el motivo si no se puede lanzar ahí (muy lejos o falta elixir). Una carta elegida con un toque se suelta sola a los 6 segundos.
+- Pausa con Continuar, Reiniciar, Al Gremio, sonido y música.
+- Tutorial de 3 pasos con Elena en la primera partida del Umbral (`src/ui/combat/Tutorial.ts`); se puede saltar y repetir desde Ajustes.
+
 Las imágenes de `public/assets` son recortes de las maquetas en `mockups/`. Para regenerarlas: `npm run assets` (requiere Python 3 con Pillow). Las figuras sin fondo de la vista 2.5D (`cut_*.png`) salen de `python3 tools/make_cutouts.py mockups public/assets` (requiere `pip install "rembg[cpu]"`). Las capas del Gremio salen de `python3 tools/make_gremio.py mockups public/assets` (requiere numpy, scipy y opencv-python-headless), a partir de `mockups/gen2_*.jpg`.
 
 La vista 2.5D está en `src/ui/combat/three/`: el escenario es 3D con luces y sombras, y los personajes son figuras 2D de pie.
