@@ -10,7 +10,7 @@ Salida:
 Ojo: tools/make_cutouts.py escribe los mismos cut_*.png desde las maquetas viejas; no correrlo después de este."""
 import os, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 from rembg import remove, new_session
 from scipy import ndimage
 
@@ -24,6 +24,17 @@ SINGLE = {  # clave: (archivo, alto en px)
     'ballestero': ('enemigos/ballestero.png', 384),
     'morak': ('enemigos/morak.png', 512),
 }
+
+
+def outline(im, px=4, color=(226, 214, 255), opacity=0.6):
+    """Contorno claro y suave detrás de la figura, para que se lea sobre el piso oscuro."""
+    pad = px * 3
+    can = Image.new('RGBA', (im.width + 2 * pad, im.height + 2 * pad))
+    can.paste(im, (pad, pad))
+    a = can.split()[3].filter(ImageFilter.MaxFilter(px * 2 + 1)).filter(ImageFilter.GaussianBlur(px * 0.6))
+    glow = Image.new('RGBA', can.size, color + (0,))
+    glow.putalpha(a.point(lambda v: int(v * opacity)))
+    return Image.alpha_composite(glow, can)
 
 
 def cutout(path):
@@ -52,7 +63,7 @@ for key, name in SHEETS.items():
     for i, c in enumerate(cs):
         can = Image.new('RGBA', (w, h))
         can.paste(c, ((w - c.width) // 2, h - c.height))
-        can = can.resize((round(w * k), round(h * k)), Image.LANCZOS)
+        can = outline(can.resize((round(w * k), round(h * k)), Image.LANCZOS))
         can.save(os.path.join(out, f'dir_{key}_{i}.png'), optimize=True)
         if i == 0:
             can.save(os.path.join(out, f'cut_{key}.png'), optimize=True)
@@ -60,5 +71,5 @@ for key, name in SHEETS.items():
 
 for key, (name, height) in SINGLE.items():
     c = pieces(cutout(os.path.join(src, name)), 1)[0]
-    c.resize((round(c.width * height / c.height), height), Image.LANCZOS).save(os.path.join(out, f'cut_{key}.png'), optimize=True)
+    outline(c.resize((round(c.width * height / c.height), height), Image.LANCZOS)).save(os.path.join(out, f'cut_{key}.png'), optimize=True)
     print(key, 'ok')
