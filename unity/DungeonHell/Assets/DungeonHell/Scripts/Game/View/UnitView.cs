@@ -13,7 +13,8 @@ namespace DungeonHell.View
     {
         public string unitId;
         Animator animator;
-        bool hasSpeed, hasAttack, hasHit, hasDie;
+        bool hasSpeed, hasAttack, hasHit, hasDie, hasShooting;
+        float prevFlash, hitT;
         Renderer[] renderers;
         Material[] mats;
         Color[] baseColors;
@@ -63,6 +64,7 @@ namespace DungeonHell.View
                         if (p.name == "Attack") hasAttack = true;
                         if (p.name == "Hit") hasHit = true;
                         if (p.name == "Die") hasDie = true;
+                        if (p.name == "Shooting") hasShooting = true;
                     }
                 }
             }
@@ -83,6 +85,13 @@ namespace DungeonHell.View
             // Barra de vida sobre la cabeza.
             float barW = Mathf.Max(0.35f, r * 2f);
             float headY = isBoss ? r * 3.2f : Mathf.Max(0.9f, r * 4.2f);
+            if (prefab != null && renderers.Length > 0)
+            {
+                // Con modelo real, la barra va justo sobre la cabeza.
+                var bounds = renderers[0].bounds;
+                foreach (var rr in renderers) bounds.Encapsulate(rr.bounds);
+                headY = bounds.max.y - transform.position.y + 0.15f;
+            }
             hpBack = MakeBar("HpBack", new Color(0.1f, 0.05f, 0.08f), barW, headY, 0f);
             hpFill = MakeBar("HpFill", isBoss ? new Color(0.85f, 0.25f, 0.3f) : new Color(0.9f, 0.3f, 0.3f), barW, headY, -0.002f);
             lastPos = transform.position;
@@ -142,9 +151,14 @@ namespace DungeonHell.View
             if (delta.sqrMagnitude > 0.00002f) targetYaw = Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg;
             lastPos = transform.position;
             model.localRotation = Quaternion.Slerp(model.localRotation, Quaternion.Euler(0, targetYaw, 0), 0.25f);
-            if (hasSpeed) animator.SetFloat("Speed", speed);
+            if (hasSpeed) animator.SetFloat("Speed", speed, 0.12f, Time.deltaTime);
             attackT -= Time.deltaTime;
-            if (attacking && hasAttack && attackT <= 0) { animator.SetTrigger("Attack"); attackT = 0.8f; }
+            if (hasShooting) animator.SetBool("Shooting", attacking);
+            else if (attacking && hasAttack && attackT <= 0) { animator.SetTrigger("Attack"); attackT = 0.8f; }
+            // Retroceso al recibir daño (como mucho uno cada 0,7 s para que no tartamudee).
+            hitT -= Time.deltaTime;
+            if (hasHit && flash > 0 && prevFlash <= 0 && hitT <= 0) { animator.SetTrigger("Hit"); hitT = 0.7f; }
+            prevFlash = flash;
 
             float frac = b.maxHp > 0 ? Mathf.Clamp01(b.hp / b.maxHp) : 1;
             bool bar = showBar && frac < 0.999f;
@@ -178,7 +192,9 @@ namespace DungeonHell.View
             for (int i = 0; i < mats.Length; i++)
             {
                 if (mats[i] == null) continue;
-                Mats.SetColor(mats[i], Color.Lerp(baseColors[i], Color.white, k * 0.7f));
+                // Los modelos con textura ya tienen color base blanco: ahí el destello va hacia rojo.
+                var to = baseColors[i].grayscale > 0.95f ? new Color(1f, 0.35f, 0.35f) : Color.white;
+                Mats.SetColor(mats[i], Color.Lerp(baseColors[i], to, k * 0.7f));
             }
         }
 
