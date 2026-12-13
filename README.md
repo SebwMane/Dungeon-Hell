@@ -102,6 +102,10 @@ como app Android con Capacitor: `npm i @capacitor/core @capacitor/cli @capacitor
 El lienzo se dibuja a la densidad real de la pantalla (hasta 2x) con `src/ui/shared/hidpi.ts`;
 el diseño sigue en 540 x 960 unidades.
 
+### Modelos 3D opcionales (Meshy)
+
+Personajes de combate y objetos del lobby pueden usar modelos 3D animados (GLB) listados en `public/models/manifest.json`; sin modelo se usa la figura 2D. Guía, formato y lista de prompts en [`docs/meshy-modelos.md`](docs/meshy-modelos.md).
+
 ## Pendiente
 
 - Tienda: sigue siendo solo vista previa.

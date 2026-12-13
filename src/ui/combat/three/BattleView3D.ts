@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { DPR_3D } from '../../shared/hidpi';
+import { modelLibrary, type ModelInstance } from '../../shared/three/ModelLibrary';
 import { CARDS } from '../../../data/cards';
 import { BOUNDS, VIEW } from '../../../data/layout';
 import type { LevelDef } from '../../../data/levels';
@@ -25,7 +26,11 @@ const ALLY_TEX: Record<string, string> = { escudero: 'escudero', ariete: 'ariete
 
 export interface PreviewInfo { cardId: string; x: number; y: number; ok: boolean }
 
-interface Figure { key: string; sprite: THREE.Sprite; shadow: THREE.Mesh; mat: THREE.SpriteMaterial; extra?: THREE.Object3D; seen: boolean; born: number }
+interface Figure {
+  key: string; sprite: THREE.Sprite; shadow: THREE.Mesh; mat: THREE.SpriteMaterial; extra?: THREE.Object3D; seen: boolean; born: number;
+  /** Modelo 3D animado (Meshy u otro), si existe para esta figura; la figura 2D queda oculta. */
+  model?: ModelInstance; lastX?: number; lastZ?: number; yaw?: number;
+}
 const MAX_PARTICLES = 240;
 interface Particle { s: THREE.Sprite; vx: number; vy: number; vz: number; life: number; max: number; grav: number }
 interface RingFx { m: THREE.Mesh; r: number; t: number; dur: number }
@@ -57,6 +62,7 @@ export class BattleView3D {
   private shakeTime = 0;
   private shakeAmp = 0;
   private lastT = 0;
+  private frameDt = 0.016;
   private dummy = new THREE.Object3D();
 
   static create(level: LevelDef): BattleView3D | null {
@@ -307,7 +313,13 @@ export class BattleView3D {
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.05;
     this.scene.add(sprite, shadow);
-    return { key, sprite, shadow, mat, seen: true, born: this.lastT };
+    const model = modelLibrary.character(key, HEIGHTS[key] ?? 6) ?? undefined;
+    if (model) {
+      sprite.visible = false;
+      model.play('idle');
+      this.scene.add(model.root);
+    }
+    return { key, sprite, shadow, mat, seen: true, born: this.lastT, model };
   }
 
   // ---------- Cámara y conversión ----------
@@ -396,6 +408,7 @@ export class BattleView3D {
   render(w: World, t: number, preview: PreviewInfo | null): void {
     const dt = Math.min(0.05, this.lastT ? t - this.lastT : 0.016);
     this.lastT = t;
+    this.frameDt = dt;
     const h = w.hero;
 
     // Cámara: sigue al héroe con suavidad; en el jefe mira la arena
@@ -419,6 +432,7 @@ export class BattleView3D {
     // Héroe
     const hurt: [number, number, number] | null = h.hurtFlash > 0 ? [1.8, 0.55, 0.55] : h.inLava ? [1.6, 0.9, 0.6] : null;
     this.placeFigure(this.hero, h.x, h.y, h.r, hurt, 1);
+    this.animate(this.hero, dt, { attacking: h.firing, hit: h.hurtFlash > 0, aim: h.firing ? h.aimAngle : undefined });
     const ramp = Math.min(1, h.stillTime / 2.5);
     const ringMat = this.heroRing.material as THREE.MeshBasicMaterial;
     this.heroRing.visible = h.firing;
@@ -434,18 +448,21 @@ export class BattleView3D {
       const f = this.figure(e.id, e.def.token);
       this.placeFigure(f, e.x, e.y, e.r, this.tint(e, t), 1);
       if (e.attacking) f.sprite.position.y = Math.abs(Math.sin(t * 14)) * 0.5;
+      this.animate(f, dt, { attacking: e.attacking, hit: e.flash > 0, faceX: h.x, faceY: h.y });
     }
     for (const a of w.allies) this.syncAlly(a, t);
     const b = w.boss;
     if (b && !b.dead) {
       const f = this.figure(b.id, b.def.token);
       this.placeFigure(f, b.x, b.y, b.r, b.state === 'recover' ? [0.7, 0.75, 1.6] : this.tint(b, t), 1);
+      this.animate(f, dt, { attacking: b.state === 'charge' || b.state === 'telegraph', hit: b.flash > 0, faceX: h.x, faceY: h.y });
     }
     for (const [id, f] of this.figures) {
       if (!f.seen) {
         this.scene.remove(f.sprite, f.shadow);
         f.mat.dispose();
         if (f.extra) this.scene.remove(f.extra);
+        if (f.model) { this.scene.remove(f.model.root); f.model.dispose(); }
         this.figures.delete(id);
       }
     }
@@ -501,6 +518,7 @@ export class BattleView3D {
     const f = this.figure(a.id, key);
     const blink = (a.type === 'escudero' || a.type === 'golem') && a.life < 3 ? 0.45 + 0.55 * Math.abs(Math.sin(t * 8)) : 1;
     this.placeFigure(f, a.x, a.y, a.r, a.flash > 0 ? [2, 2, 2] : null, blink);
+    this.animate(f, this.frameDt, { attacking: false, hit: a.flash > 0 });
     if (a.type === 'totem') {
       f.sprite.position.y = 3 + Math.sin(t * 3) * 0.4;
       if (!f.extra) {
@@ -673,6 +691,40 @@ export class BattleView3D {
     const aspect = img && img.width ? img.width / img.height : 0.9;
     const h = HEIGHTS[f.key] ?? 6;
     f.sprite.scale.set(h * aspect * k, h * k, 1);
+    if (f.model) {
+      f.model.root.position.set(x, 0, z);
+      f.model.root.scale.setScalar(k);
+      f.model.tint(tint);
+      f.model.setOpacity(opacity);
+    }
+  }
+
+  /**
+   * Animación y orientación de un modelo 3D: mira hacia donde se mueve (o hacia donde apunta el héroe
+   * o hacia su objetivo) y elige quieto, caminar, atacar o recibir golpe.
+   */
+  private animate(f: Figure, dt: number, o: { attacking: boolean; hit: boolean; aim?: number; faceX?: number; faceY?: number }): void {
+    const m = f.model;
+    if (!m) return;
+    const { x, z } = m.root.position;
+    const dx = f.lastX === undefined ? 0 : x - f.lastX;
+    const dz = f.lastZ === undefined ? 0 : z - f.lastZ;
+    f.lastX = x; f.lastZ = z;
+    const speed = Math.hypot(dx, dz) / Math.max(dt, 1e-3);
+    let yaw = f.yaw ?? 0;
+    if (o.aim !== undefined) yaw = Math.atan2(Math.cos(o.aim), Math.sin(o.aim) * ZS);
+    else if (speed > 0.6) yaw = Math.atan2(dx, dz);
+    else if (o.attacking && o.faceX !== undefined && o.faceY !== undefined) yaw = Math.atan2(toX(o.faceX) - x, toZ(o.faceY) - z);
+    // Giro suave por el camino corto
+    const cur = f.yaw ?? yaw;
+    let d = yaw - cur;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    f.yaw = cur + d * Math.min(1, dt * 12);
+    m.root.rotation.y = f.yaw;
+    if (o.hit && m.has('hit')) m.play('hit');
+    else if (o.attacking && m.has('attack')) m.play('attack');
+    else m.play(speed > 0.6 ? 'walk' : 'idle');
+    m.update(dt);
   }
 
   private syncProjectiles(w: World): void {
