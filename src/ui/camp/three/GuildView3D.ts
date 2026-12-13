@@ -12,7 +12,7 @@ interface Flicker { light: THREE.PointLight; base: number; sprite?: THREE.Sprite
 
 export class GuildView3D {
   /** Encuadre de la cámara (ajustado para dejar la sala arriba y la interfaz abajo). */
-  static cam = { x: -0.5, y: 24, z: 58, lx: 0, ly: 8.5, lz: -4, fov: 31 };
+  static cam = { x: -0.5, y: 20, z: 58, lx: 0, ly: 14, lz: -4, fov: 40 };
   readonly canvas: HTMLCanvasElement;
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -381,7 +381,7 @@ export class GuildView3D {
   }
 
   private buildHero(): void {
-    const root = this.standee('heroe_espalda', 15.6, V(-3.4, 0, 5.0), true);
+    const root = this.standee('heroe_espalda', 16.5, V(-6.3, 0, 26), true);
     this.hero = { root, fig: root.getObjectByName('figure')! };
   }
 

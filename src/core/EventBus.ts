@@ -6,7 +6,8 @@ export interface GameEvents {
   OnCardRejected: { cardId: string; reason: string };
   OnEnemyKnockedBack: { id: number; x: number; y: number; force: number };
   OnWallSlam: { x: number; y: number; damage: number };
-  OnDamage: { x: number; y: number; amount: number; kind: 'enemy' | 'hero' | 'ally' | 'boss'; crit?: boolean; mult?: number };
+  OnDamage: { x: number; y: number; amount: number; kind: 'enemy' | 'hero' | 'ally' | 'boss'; crit?: boolean; mult?: number; element?: string };
+  OnHeroShot: { ice: boolean };
   OnEnemyDied: { id: number; type: string; x: number; y: number };
   OnHeroDamaged: { hp: number; max: number };
   OnHeroDied: {};
