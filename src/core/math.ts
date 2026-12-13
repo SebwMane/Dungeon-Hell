@@ -13,12 +13,21 @@ export const circleRect = (cx: number, cy: number, r: number, rc: Rect) => {
 };
 
 // Segmento contra rectángulo (para flechas que chocan con pilares).
-export const segmentHitsRect = (x1: number, y1: number, x2: number, y2: number, rc: Rect) => {
-  const steps = 8;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const x = lerp(x1, x2, t), y = lerp(y1, y2, t);
-    if (x >= rc.x && x <= rc.x + rc.w && y >= rc.y && y <= rc.y + rc.h) return true;
-  }
-  return false;
+/**
+ * ¿El segmento cruza el rectángulo (agrandado en pad)? Cálculo exacto (Liang-Barsky).
+ * Antes se revisaban 9 puntos del segmento y un pilar delgado podía quedar entre dos puntos:
+ * el tirador creía tener línea de tiro, disparaba contra el pilar y la zona no terminaba nunca.
+ */
+export const segmentHitsRect = (x1: number, y1: number, x2: number, y2: number, rc: Rect, pad = 0) => {
+  const minX = rc.x - pad, maxX = rc.x + rc.w + pad, minY = rc.y - pad, maxY = rc.y + rc.h + pad;
+  const dx = x2 - x1, dy = y2 - y1;
+  let t0 = 0, t1 = 1;
+  const clip = (p: number, q: number): boolean => {
+    if (p === 0) return q >= 0;
+    const r = q / p;
+    if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+    else { if (r < t0) return false; if (r < t1) t1 = r; }
+    return true;
+  };
+  return clip(-dx, x1 - minX) && clip(dx, maxX - x1) && clip(-dy, y1 - minY) && clip(dy, maxY - y1);
 };

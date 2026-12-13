@@ -61,6 +61,13 @@ src/
 - Sonido hecho por código con Web Audio (`src/ui/shared/Sound.ts`): efectos y dos músicas, sin archivos ni licencias.
 - Pruebas de la simulación con Vitest: `npm test` (también corren en `npm run build`). `tests/bot.ts` es un jugador automático simple para pruebas y, más adelante, para el simulador de balance.
 
+### Balance con simulador (v0.11)
+
+- `tools/simular.ts` juega 200 partidas por nivel, mazo y perfil de jugador (hábil y novato, en `tests/bot.ts`) con la simulación real del juego: `npx vite-node tools/simular.ts 200 resultados.json`.
+- Resultados antes y después en `docs/balance/`. Con el mazo inicial, el jugador hábil pasó de ganar 5 % a 66 % del Umbral, y el novato de 0 % a 16 %.
+- Corregido: la línea de tiro se calculaba en 9 puntos y un pilar delgado podía dejar una zona trabada para siempre.
+- Ajustes: mazo inicial con fuego, más vida y curación del héroe, primeras oleadas espaciadas, jefes con menos vida, avisos más largos y aviso de ráfaga, resistencia de los jefes a lo que no es su debilidad, agua más débil y fuego más fuerte. Elena aconseja el mazo en Preparar incursión.
+
 ### Controles y tutorial (v0.10)
 
 - Al arrastrar en el campo aparece un pad que muestra hacia dónde mueves al héroe.

@@ -236,6 +236,14 @@ export class BattleScene extends Phaser.Scene {
     bus.on('OnCardRejected', (e) => { this.popText(270, 740, e.reason, '#ff8a80', 18); sound.play('rechazo'); });
     bus.on('OnGateOpened', () => sound.play('porton'));
     bus.on('OnBossTelegraph', () => sound.play('aviso'));
+    bus.on('OnBossWindup', () => {
+      // aviso de la ráfaga del jefe: signo de exclamación sobre él y sonido
+      const b = this.sim.world.boss;
+      if (!b) return;
+      sound.play('aviso');
+      const p = this.view.simToScreen(b.x, b.y, this.view.figureTop(b.def.token) + 1.5);
+      this.popText(p.x, p.y, '¡!', '#ff8a5a', 30);
+    });
     bus.on('OnZoneStarted', (e) => {
       this.zoneKills = 0;
       this.zoneTotal = w.level.zones[e.zone].waves.reduce((n, wv) => n + wv.spawns.length, 0);

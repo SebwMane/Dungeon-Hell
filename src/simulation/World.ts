@@ -44,7 +44,9 @@ export class World {
   /** Daño con ventaja elemental. Devuelve el daño final. */
   damageBody(b: Enemy | Boss | Ally, amount: number, element: Element = 'neutro', crit = false, silent = false): number {
     if (b.dead) return 0;
-    const mult = b.kind === 'ally' ? 1 : elementMult(element, b.element);
+    let mult = b.kind === 'ally' ? 1 : elementMult(element, b.element);
+    // Los jefes resisten todo lo que no sea su debilidad: así importa llevar el elemento correcto.
+    if (b.kind === 'boss' && mult === 1) mult = b.def.neutralTaken;
     const dmg = amount * mult;
     b.hp -= dmg;
     b.flash = 0.12;

@@ -56,7 +56,8 @@ export const LEVELS: Record<string, LevelDef> = {
       {
         name: 'La entrada', top: 1450, bottom: 2000, gate: gate(1424),
         waves: [
-          { spawns: [s(0.3, 'rata', 151, 1490), s(0.6, 'rata', 200, 1480), s(1.4, 'rata', 389, 1480), s(1.9, 'rata', 430, 1490), s(3.2, 'rata', 151, 1480), s(3.5, 'rata', 389, 1480)] },
+          // v0.11: primera oleada más espaciada (5 ratas de a una en vez de 6 de a pares) para quien recién aprende
+          { spawns: [s(0.3, 'rata', 151, 1490), s(1.2, 'rata', 389, 1480), s(2.4, 'rata', 200, 1480), s(3.6, 'rata', 430, 1490), s(4.8, 'rata', 151, 1480)] },
           { spawns: [s(0.3, 'encapuchado', 270, 1500), s(0.8, 'rata', 120, 1480), s(1.0, 'rata', 180, 1480), s(1.6, 'rata', 360, 1480), s(1.8, 'rata', 420, 1480)] },
         ],
       },
@@ -101,7 +102,8 @@ export const LEVELS: Record<string, LevelDef> = {
       {
         name: 'Río de magma', top: 1700, bottom: 2300, gate: gate(1674),
         waves: [
-          { spawns: [s(0.3, 'sabueso', 150, 1740), s(0.6, 'sabueso', 270, 1730), s(0.9, 'sabueso', 390, 1745)] },
+          // v0.11: los sabuesos llegan de a uno (antes los 3 casi juntos)
+          { spawns: [s(0.3, 'sabueso', 150, 1740), s(1.5, 'sabueso', 270, 1730), s(2.7, 'sabueso', 390, 1745)] },
           { spawns: [s(0.3, 'engendro', 151, 1740), s(0.6, 'engendro', 389, 1740), s(1.5, 'sabueso', 200, 1730), s(1.8, 'sabueso', 340, 1730)] },
         ],
       },

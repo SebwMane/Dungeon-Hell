@@ -55,14 +55,14 @@ export const CARDS: Record<string, CardDef> = {
   flecha: {
     id: 'flecha', name: 'Flecha Helada', short: 'FLECHA', kind: 'spell', role: 'Hechizo / Mejora del héroe', element: 'agua',
     cost: 2, effect: 'imbue', texture: 'card_flecha',
-    desc: 'Tus próximas 12 flechas son de hielo: daño de agua y ralentizan.',
-    stats: { shots: 12, slow: 0.4, slowTime: 1.6, bonus: 4 },
+    desc: 'Tus próximas 8 flechas son de hielo: daño de agua y ralentizan.',
+    stats: { shots: 8, slow: 0.6, slowTime: 1.6, bonus: 4 }, // v0.11: 12 -> 8 flechas y frena menos (velocidad x0,4 -> x0,6)
   },
   muro: {
     id: 'muro', name: 'Muro de Escarcha', short: 'MURO', kind: 'unit', role: 'Estructura / Bloqueo', element: 'agua',
     cost: 2, effect: 'wall', texture: 'card_muro',
     desc: 'Levanta un muro de hielo que bloquea el paso y congela a quien lo toca.',
-    stats: { hp: 220, life: 9, radius: 24, width: 130 },
+    stats: { hp: 180, life: 7, radius: 24, width: 130 }, // v0.11: vida 220 -> 180, dura 9 -> 7 s
   },
   torrente: {
     id: 'torrente', name: 'Torrente', short: 'TORRENTE', kind: 'spell', role: 'Hechizo / Ola', element: 'agua',
@@ -74,7 +74,7 @@ export const CARDS: Record<string, CardDef> = {
     id: 'golem', name: 'Gólem de Hielo', short: 'GÓLEM', kind: 'unit', role: 'Esbirro / Tanque congelante', element: 'agua',
     cost: 4, effect: 'golem', texture: 'card_golem',
     desc: 'Tanque pesado que golpea y congela. Resiste mucho daño.',
-    stats: { hp: 420, life: 22, dps: 18, radius: 28, freeze: 0.8 },
+    stats: { hp: 340, life: 22, dps: 15, radius: 28, freeze: 0.8 }, // v0.11: vida 420 -> 340, daño 18 -> 15
   },
   lluvia: {
     id: 'lluvia', name: 'Lluvia Gélida', short: 'LLUVIA', kind: 'spell', role: 'Hechizo / Área lenta', element: 'agua',
@@ -87,17 +87,19 @@ export const CARDS: Record<string, CardDef> = {
     id: 'meteoro', name: 'Meteoro', short: 'METEORO', kind: 'spell', role: 'Hechizo / Explosión', element: 'fuego',
     cost: 4, effect: 'meteor', texture: 'card_meteoro',
     desc: 'Cae tras un instante: gran daño de fuego en área y quemadura.',
-    stats: { radius: 100, damage: 70, delay: 0.7, push: 380 },
+    stats: { radius: 100, damage: 80, delay: 0.7, push: 380 }, // v0.11: daño 70 -> 80
   },
   trampa: {
     id: 'trampa', name: 'Trampa Ígnea', short: 'TRAMPA', kind: 'unit', role: 'Trampa / Fuego', element: 'fuego',
     cost: 2, effect: 'trap', texture: 'card_trampa',
     desc: 'Se activa al pisarla: explota en fuego y deja quemadura.',
-    stats: { radius: 22, damage: 45, blast: 85, life: 18 },
+    stats: { radius: 22, damage: 55, blast: 90, life: 18 }, // v0.11: daño 45 -> 55, radio 85 -> 90
   },
 };
 
-export const STARTING_DECK = ['escudero', 'ariete', 'rafaga', 'empellon', 'totem'];
+// v0.11: el mazo inicial traía dos cartas de piedra, que hacen la mitad de daño a la bruma del Umbral (la
+// primera sala). Ahora trae fuego, que le hace el doble. Solo afecta a partidas nuevas.
+export const STARTING_DECK = ['escudero', 'trampa', 'rafaga', 'empellon', 'meteoro'];
 export const DECK_SIZE = 5;
 
 // Cada nivel de carta suma un 10 % a sus valores principales.

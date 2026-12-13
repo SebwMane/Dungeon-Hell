@@ -143,7 +143,7 @@ export class CombatLoopController {
     this.ai.stopWaves();
     w.gatesOpen[i] = true;
     w.phase = 'explore';
-    w.hero.hp = Math.min(w.hero.maxHp, w.hero.hp + 15);
+    w.hero.hp = Math.min(w.hero.maxHp, w.hero.hp + HERO.zoneHeal);
     this.deck.addElixir(3);
     this.bus.emit('OnZoneCleared', { zone: i });
     this.bus.emit('OnGateOpened', { zone: i });

@@ -90,9 +90,19 @@ describe('partida completa con un jugador automático', () => {
     it(`${id}: corre 10 minutos de juego sin errores`, () => {
       // El bot es simple a propósito: solo comprueba que la simulación no se rompe.
       // Medir si el nivel se puede ganar es trabajo de la fase de balance.
-      const r = playBot(setup(id), 600);
+      const r = playBot(setup(id), 600, 'habil');
       expect(r.time).toBeGreaterThan(0);
       expect(r.kills).toBeGreaterThan(0);
     });
   }
+});
+
+describe('línea de tiro', () => {
+  it('un pilar delgado entre dos puntos lejanos tapa el tiro', async () => {
+    const { segmentHitsRect } = await import('../src/core/math');
+    // caso real del Abismo de Lava: un piromante detrás del pilar quedaba "con tiro" y la zona no terminaba
+    expect(segmentHitsRect(432, 1356, 262, 1532, { x: 250, y: 1470, w: 40, h: 40 })).toBe(true);
+    expect(segmentHitsRect(0, 0, 100, 0, { x: 40, y: 5, w: 10, h: 10 })).toBe(false);
+    expect(segmentHitsRect(0, 0, 100, 0, { x: 40, y: 5, w: 10, h: 10 }, 6)).toBe(true);
+  });
 });
