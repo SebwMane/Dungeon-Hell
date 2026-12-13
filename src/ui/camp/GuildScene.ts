@@ -11,6 +11,9 @@ import { modal } from '../shared/Modal';
 import { C, button, panel, resourceIcon, shortNum, toast, txt } from '../shared/theme';
 import { DPR } from '../shared/hidpi';
 import { openDeckPanel } from './DeckPanel';
+import { settings } from '../../meta/settings/Settings';
+import { runLog } from '../../meta/telemetry/RunLog';
+import { sound } from '../shared/Sound';
 
 // Consejos de Elena al tocarla o tocar su diálogo.
 const TIPS = [
@@ -52,6 +55,7 @@ export class GuildScene extends Phaser.Scene {
     this.tracing = undefined;
     this.missionId = LobbyAndModeRouter.nextRoom().id;
     this.cameras.main.fadeIn(300, 0, 0, 0);
+    sound.setMusic('gremio');
     this.room();
     // sombra suave bajo la barra superior y sobre la zona de la interfaz inferior
     const v = this.add.graphics();
@@ -461,17 +465,26 @@ export class GuildScene extends Phaser.Scene {
   // ---------- Ajustes y modo calco ----------
 
   private settings(): void {
-    const c = modal(this, 'AJUSTES', 300, 300);
-    c.add(txt(this, 270, 360, 'Modo calco: muestra tu maqueta encima para comparar.', 13, { body: true, wrap: 420 }));
-    const label = () => (!this.tracing ? 'CALCO: APAGADO' : this.tracing.alpha < 0.6 ? 'CALCO: 50%' : 'CALCO: 85%');
-    const b = button(this, 270, 420, 260, 50, label(), () => {
-      this.cycleTracing();
-      c.close();
-      this.settings();
-    }, 'purple', 16);
-    c.add(b);
-    c.add(txt(this, 270, 480, `Pantalla a ${DPR}x · versión de prueba`, 11, { body: true, color: '#9a90a8' }));
-    c.add(button(this, 270, 540, 200, 40, 'REINICIAR PROGRESO', () => { progression.reset(); c.close(); this.scene.restart(); }, 'dark', 13));
+    const c = modal(this, 'AJUSTES', 170, 640);
+    const st = settings.get();
+    const reopen = () => { c.close(); this.settings(); };
+    const flip = (key: 'sound' | 'music' | 'vibration' | 'fps') => () => { settings.toggle(key); reopen(); };
+    const onOff = (v: boolean) => (v ? 'SÍ' : 'NO');
+    c.add(txt(this, 270, 222, 'Sonido y vibración', 14, { serif: true, color: '#ffe08a' }));
+    c.add(button(this, 162, 266, 190, 44, `SONIDO: ${onOff(st.sound)}`, flip('sound'), 'dark', 14));
+    c.add(button(this, 378, 266, 190, 44, `MÚSICA: ${onOff(st.music)}`, flip('music'), 'dark', 14));
+    c.add(button(this, 270, 320, 260, 44, `VIBRACIÓN: ${onOff(st.vibration)}`, flip('vibration'), 'dark', 14));
+    c.add(txt(this, 270, 352, 'La vibración solo funciona en Android; Safari de iPhone no la permite.', 11, { body: true, color: '#9a90a8', wrap: 420 }));
+    c.add(txt(this, 270, 392, 'Medición', 14, { serif: true, color: '#ffe08a' }));
+    c.add(button(this, 270, 436, 260, 44, `MEDIDOR FPS: ${onOff(st.fps)}`, flip('fps'), 'dark', 14));
+    c.add(txt(this, 270, 474, runLog.summary(), 11.5, { body: true, wrap: 430 }));
+    c.add(button(this, 270, 516, 260, 44, 'EXPORTAR REGISTRO', () => { void runLog.export().then((m) => toast(this, m, 600)); }, 'purple', 14));
+    c.add(txt(this, 270, 562, 'Comparar con la maqueta', 14, { serif: true, color: '#ffe08a' }));
+    const label = !this.tracing ? 'CALCO: APAGADO' : this.tracing.alpha < 0.6 ? 'CALCO: 50%' : 'CALCO: 85%';
+    c.add(button(this, 270, 606, 260, 44, label, () => { this.cycleTracing(); reopen(); }, 'purple', 14));
+    c.add(txt(this, 270, 652, `Pantalla a ${DPR}x · versión de prueba`, 11, { body: true, color: '#9a90a8' }));
+    c.add(button(this, 270, 700, 220, 40, 'REINICIAR PROGRESO', () => { progression.reset(); c.close(); this.scene.restart(); }, 'dark', 13));
+    c.add(button(this, 270, 752, 220, 40, 'BORRAR REGISTRO', () => { runLog.clear(); reopen(); }, 'dark', 13));
   }
 
   private cycleTracing(): void {

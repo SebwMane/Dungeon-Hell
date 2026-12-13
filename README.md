@@ -53,6 +53,14 @@ src/
 └── ui/          escenas de Phaser (gremio, preparar incursión, combate, victoria) y componentes
 ```
 
+### Medición y sensación de combate (v0.9)
+
+- Ajustes (engranaje del Gremio): sonido, música, vibración (solo Android), medidor de FPS, registro de partidas con resumen y botón para exportarlo, y modo calco.
+- El registro guarda las últimas 100 partidas en el navegador: nivel, resultado, duración, mazo, cartas jugadas, daño recibido, zona alcanzada y FPS promedio.
+- Combate: pausa breve al impactar, sacudida al recibir daño, números de daño con el color del elemento (x2 grande, x½ gris), anillo, polvo y estela al chocar contra muros.
+- Sonido hecho por código con Web Audio (`src/ui/shared/Sound.ts`): efectos y dos músicas, sin archivos ni licencias.
+- Pruebas de la simulación con Vitest: `npm test` (también corren en `npm run build`). `tests/bot.ts` es un jugador automático simple para pruebas y, más adelante, para el simulador de balance.
+
 Las imágenes de `public/assets` son recortes de las maquetas en `mockups/`. Para regenerarlas: `npm run assets` (requiere Python 3 con Pillow). Las figuras sin fondo de la vista 2.5D (`cut_*.png`) salen de `python3 tools/make_cutouts.py mockups public/assets` (requiere `pip install "rembg[cpu]"`). Las capas del Gremio salen de `python3 tools/make_gremio.py mockups public/assets` (requiere numpy, scipy y opencv-python-headless), a partir de `mockups/gen2_*.jpg`.
 
 La vista 2.5D está en `src/ui/combat/three/`: el escenario es 3D con luces y sombras, y los personajes son figuras 2D de pie.

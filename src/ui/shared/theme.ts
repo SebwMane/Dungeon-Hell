@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { sound } from './Sound';
 import { DPR } from './hidpi';
 
 export const FONT_TITLE = '"Lilita One", "Arial Black", Impact, sans-serif';
@@ -101,6 +102,7 @@ export function button(
   c.on('pointerout', () => draw(false));
   c.on('pointerup', () => {
     draw(false);
+    sound.play('toque');
     onClick();
   });
   return c;

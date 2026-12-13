@@ -6,6 +6,8 @@ import { VictoryScene } from './ui/camp/VictoryScene';
 import { BattleScene } from './ui/combat/BattleScene';
 import { BootScene } from './ui/shared/BootScene';
 import { DPR } from './ui/shared/hidpi';
+import { fpsMeter } from './ui/shared/FpsMeter';
+import { sound } from './ui/shared/Sound';
 
 async function waitFonts(): Promise<void> {
   try {
@@ -20,8 +22,11 @@ async function waitFonts(): Promise<void> {
   }
 }
 
+// El audio solo puede arrancar después de un toque o una tecla.
+for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, () => sound.unlock(), { passive: true });
+
 waitFonts().then(() => {
-  new Phaser.Game({
+  const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
     width: Math.round(VIEW.w * DPR),
@@ -32,4 +37,5 @@ waitFonts().then(() => {
     render: { antialias: DPR < 2, roundPixels: false, powerPreference: 'high-performance' },
     scene: [BootScene, GuildScene, PrepScene, BattleScene, VictoryScene],
   });
+  fpsMeter.attach(game);
 });

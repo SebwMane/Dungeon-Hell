@@ -10,6 +10,11 @@ import { CombatLoopController, type BattleSetup } from '../../simulation/CombatL
 import { ELIXIR_MAX } from '../../simulation/cards/ElixirAndDeckSystem';
 import { C, button, panel, txt } from '../shared/theme';
 import { BattleView3D, type PreviewInfo } from './three/BattleView3D';
+import { settings } from '../../meta/settings/Settings';
+import { runLog } from '../../meta/telemetry/RunLog';
+import { fpsMeter } from '../shared/FpsMeter';
+import { sound } from '../shared/Sound';
+import type { Element } from '../../data/elements';
 
 const CARD_Y = 850;
 const CARD_W = 92;
@@ -44,6 +49,11 @@ export class BattleScene extends Phaser.Scene {
   private overlay: Phaser.GameObjects.Container | null = null;
   private zoneKills = 0;
   private zoneTotal = 1;
+  private hitStop = 0; // ms de pausa al impactar
+  private lastStopAt = 0;
+  private trailT = 0;
+  private cardCounts: Record<string, number> = {};
+  private logged = false;
 
   constructor() {
     super('Battle');
@@ -63,6 +73,11 @@ export class BattleScene extends Phaser.Scene {
     this.zoneKills = 0;
     this.zoneTotal = 1;
     this.lastHp = 9999;
+    this.hitStop = 0;
+    this.lastStopAt = 0;
+    this.trailT = 0;
+    this.cardCounts = {};
+    this.logged = false;
   }
 
   create(): void {
@@ -80,6 +95,8 @@ export class BattleScene extends Phaser.Scene {
     }
     this.view = view;
     this.events.once('shutdown', () => view.destroy());
+    sound.setMusic('combate');
+    fpsMeter.resetAverage();
     this.overlayG = this.add.graphics().setDepth(12);
     this.heroLabel = txt(this, 0, 0, 'DISPARO FIJO', 13, { color: '#ffd66b' }).setDepth(13).setAlpha(0);
     this.createAdvance();
@@ -167,10 +184,23 @@ export class BattleScene extends Phaser.Scene {
     bus.on('OnHandChanged', () => this.refreshHand());
     bus.on('OnDamage', (e) => {
       const p = this.view.simToScreen(e.x, e.y, 5);
-      this.floatNumber(p.x, p.y, e.amount, e.kind, e.crit, e.mult);
+      this.floatNumber(p.x, p.y, e.amount, e.kind, e.crit, e.mult, e.element as Element | undefined);
+      if (e.kind !== 'enemy' && e.kind !== 'boss') return;
+      if ((e.mult ?? 1) > 1) {
+        sound.play('golpeX2');
+        this.freeze(45);
+        this.view.shake(0.45, 0.08);
+      } else if ((e.mult ?? 1) < 1) sound.play('golpeDebil');
+      else sound.play('golpe');
     });
+    bus.on('OnHeroShot', () => sound.play('disparo'));
     bus.on('OnWallSlam', (e) => {
-      this.view.shake(1.2, 0.18);
+      sound.play('choque');
+      sound.vibrate(25);
+      this.freeze(75, true);
+      this.view.ring(e.x, e.y, 46, 0xe8d8b8);
+      this.view.burst(e.x, e.y, 0x8a7a66, 8, 55, 1);
+      this.view.shake(1.6, 0.2);
       if (e.damage > 0) {
         const p = this.view.simToScreen(e.x, e.y, 7);
         this.popText(p.x, p.y, '¡IMPACTO!', '#ffb347', 18);
@@ -181,14 +211,22 @@ export class BattleScene extends Phaser.Scene {
     bus.on('OnEnemyDied', (e) => {
       this.view.burst(e.x, e.y, 0x8a4fc2, 12, 34);
       this.zoneKills++;
+      sound.play('muerte');
+      this.freeze(30);
     });
     bus.on('OnHazardKill', (e) => {
       const p = this.view.simToScreen(e.x, e.y, 6);
       this.popText(p.x, p.y, e.kind === 'lava' ? '¡A LA LAVA!' : '¡TRAMPA!', '#ff8a3a', 18);
       this.view.burst(e.x, e.y, 0xff7a2a, 16, 40);
     });
-    bus.on('OnCardPlayed', (e) => this.cardFx(e.cardId, e.x, e.y));
-    bus.on('OnCardRejected', (e) => this.popText(270, 740, e.reason, '#ff8a80', 18));
+    bus.on('OnCardPlayed', (e) => {
+      this.cardFx(e.cardId, e.x, e.y);
+      sound.play('carta');
+      this.cardCounts[e.cardId] = (this.cardCounts[e.cardId] ?? 0) + 1;
+    });
+    bus.on('OnCardRejected', (e) => { this.popText(270, 740, e.reason, '#ff8a80', 18); sound.play('rechazo'); });
+    bus.on('OnGateOpened', () => sound.play('porton'));
+    bus.on('OnBossTelegraph', () => sound.play('aviso'));
     bus.on('OnZoneStarted', (e) => {
       this.zoneKills = 0;
       this.zoneTotal = w.level.zones[e.zone].waves.reduce((n, wv) => n + wv.spawns.length, 0);
@@ -198,11 +236,23 @@ export class BattleScene extends Phaser.Scene {
     bus.on('OnZoneCleared', () => this.banner('¡ZONA DESPEJADA!', 'El portón se abre: avanza', '#9be38f'));
     bus.on('OnBossStarted', (e) => {
       const b = BOSSES[e.bossId];
+      sound.play('jefe');
+      sound.vibrate(120);
+      this.view.shake(1.6, 0.6);
       this.banner(b.name.toUpperCase(), `${b.title} · ${ELEMENTS[b.element].name}`, '#ffb0a0');
     });
     bus.on('OnUpgradeGained', (e) => this.time.delayedCall(1200, () => this.banner(`MEJORA: ${e.name.toUpperCase()}`, e.desc, '#ffd66b')));
     bus.on('OnBanner', (e) => this.popText(270, 520, e.text, '#ffe08a', 20, e.sub));
-    bus.on('OnHeroDamaged', (e) => { if (e.hp < this.lastHp) this.cameras.main.flash(80, 120, 0, 0); this.lastHp = e.hp; });
+    bus.on('OnHeroDamaged', (e) => {
+      if (e.hp < this.lastHp) {
+        this.cameras.main.flash(80, 120, 0, 0);
+        this.view.shake(0.9, 0.14);
+        sound.play('herido');
+        sound.vibrate(40);
+        this.freeze(60);
+      }
+      this.lastHp = e.hp;
+    });
     bus.on('OnBossDefeated', () => this.onVictory());
     bus.on('OnHeroDied', () => this.onDefeat());
   }
@@ -321,7 +371,9 @@ export class BattleScene extends Phaser.Scene {
   update(_t: number, deltaMs: number): void {
     if (!this.view) return;
     if (!this.ended) this.readKeys();
-    this.sim.update(deltaMs / 1000);
+    if (this.hitStop > 0) this.hitStop -= deltaMs; // pausa de impacto: la simulación espera, la vista sigue
+    else this.sim.update(deltaMs / 1000);
+    this.trails(deltaMs / 1000);
     this.view.syncRect(this.game.canvas.getBoundingClientRect());
     this.render();
   }
@@ -479,14 +531,50 @@ export class BattleScene extends Phaser.Scene {
 
   // ---------- Efectos ----------
 
-  private floatNumber(x: number, y: number, n: number, kind: string, crit?: boolean, mult?: number): void {
+  private floatNumber(x: number, y: number, n: number, kind: string, crit?: boolean, mult?: number, element?: Element): void {
     if (n < 1) return;
     let color = kind === 'hero' ? '#ff6b6b' : kind === 'ally' ? '#ffb0b0' : crit ? '#ffb347' : '#ffffff';
     let s = String(n);
-    if (mult && mult > 1) { color = '#7fffb0'; s = `${n} ×2`; }
-    if (mult && mult < 1) { color = '#9a96a8'; s = `${n} ×½`; }
-    const t = txt(this, x + Phaser.Math.Between(-8, 8), y, s, crit || (mult ?? 1) > 1 ? 20 : 15, { color }).setDepth(40);
-    this.tweens.add({ targets: t, y: y - 34, alpha: 0, duration: 650, ease: 'Cubic.out', onComplete: () => t.destroy() });
+    let size = crit ? 19 : 15;
+    const strong = (mult ?? 1) > 1;
+    if (strong) { color = element ? ELEMENTS[element].css : '#7fffb0'; s = `${n} ×2`; size = 23; }
+    if (mult && mult < 1) { color = '#8a8698'; s = `${n} ×½`; size = 13; }
+    const t = txt(this, x + Phaser.Math.Between(-8, 8), y, s, size, { color }).setDepth(40);
+    if (strong) {
+      t.setScale(1.6);
+      this.tweens.add({ targets: t, scale: 1, duration: 180, ease: 'Back.out' });
+    }
+    this.tweens.add({ targets: t, y: y - (strong ? 46 : 34), alpha: 0, delay: strong ? 120 : 0, duration: 650, ease: 'Cubic.out', onComplete: () => t.destroy() });
+  }
+
+  /** Pausa de impacto. Las seguidas se ignoran para que no se trabe el juego, salvo los choques contra muros. */
+  private freeze(ms: number, force = false): void {
+    const now = this.time.now;
+    if (!force && now - this.lastStopAt < 140) return;
+    this.hitStop = Math.min(90, Math.max(this.hitStop, ms));
+    this.lastStopAt = now;
+  }
+
+  /** Estela de los enemigos que salen disparados por un empujón. */
+  private trails(dt: number): void {
+    this.trailT += dt;
+    if (this.trailT < 0.035) return;
+    this.trailT = 0;
+    for (const b of this.sim.world.hostiles()) {
+      if (Math.hypot(b.vx, b.vy) > 240) this.view.trail(b.x, b.y, 0xd8c8a8);
+    }
+  }
+
+  private logRun(result: 'victoria' | 'derrota' | 'abandono'): void {
+    if (this.logged || !this.sim) return;
+    this.logged = true;
+    const w = this.sim.world;
+    runLog.record({
+      at: new Date().toISOString(), level: w.level.id, result, seconds: Math.round(w.stats.time), deck: [...this.setup.deck],
+      cardsPlayed: { ...this.cardCounts }, damageTaken: Math.round(w.stats.damageTaken), hpLeft: Math.round(w.hero.hp), maxHp: w.hero.maxHp,
+      zoneReached: Math.max(0, w.zoneIndex + 1), reachedBoss: !!w.boss, kills: w.stats.kills, superEffective: w.stats.superEffective,
+      wallSlams: w.stats.wallSlams, hazardKills: w.stats.hazardKills, avgFps: fpsMeter.average(),
+    });
   }
 
   private popText(x: number, y: number, s: string, color: string, size: number, sub?: string): void {
@@ -544,13 +632,18 @@ export class BattleScene extends Phaser.Scene {
     }
     this.sim.paused = true;
     const c = this.add.container(0, 0).setDepth(100);
-    c.add([this.add.rectangle(270, 480, 540, 960, 0x000000, 0.6).setInteractive(), panel(this, 90, 330, 360, 280), txt(this, 270, 380, 'PAUSA', 34, { color: '#ffe08a' })]);
+    c.add([this.add.rectangle(270, 480, 540, 960, 0x000000, 0.6).setInteractive(), panel(this, 90, 330, 360, 350), txt(this, 270, 380, 'PAUSA', 34, { color: '#ffe08a' })]);
     c.add(button(this, 270, 460, 260, 56, 'CONTINUAR', () => this.togglePause(), 'green', 22));
     c.add(button(this, 270, 540, 260, 50, 'SALIR AL GREMIO', () => this.exitToCamp(), 'dark', 17));
+    const s = settings.get();
+    const toggle = (key: 'sound' | 'music') => () => { settings.toggle(key); this.togglePause(); this.togglePause(); };
+    c.add(button(this, 192, 622, 150, 44, s.sound ? 'SONIDO: SÍ' : 'SONIDO: NO', toggle('sound'), 'dark', 14));
+    c.add(button(this, 348, 622, 150, 44, s.music ? 'MÚSICA: SÍ' : 'MÚSICA: NO', toggle('music'), 'dark', 14));
     this.overlay = c;
   }
 
   private exitToCamp(): void {
+    this.logRun('abandono');
     this.ended = true;
     this.cameras.main.fadeOut(250, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Guild'));
@@ -566,6 +659,10 @@ export class BattleScene extends Phaser.Scene {
     this.cameras.main.flash(300, 255, 240, 200);
     this.banner(`¡${b.def.name.toUpperCase()} DERROTADO!`, `${w.level.subtitle} queda despejado`, '#ffe08a');
     progression.recordBattle(w.stats, true, w.level.id);
+    this.logRun('victoria');
+    sound.setMusic(null);
+    sound.play('victoria');
+    sound.vibrate(80);
     this.time.delayedCall(1900, () => {
       this.cameras.main.fadeOut(350, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Victory', { stats: { ...w.stats }, rewardTable: w.level.rewardTable, levelId: w.level.id }));
@@ -577,6 +674,9 @@ export class BattleScene extends Phaser.Scene {
     this.ended = true;
     const w = this.sim.world;
     progression.recordBattle(w.stats, false, w.level.id);
+    this.logRun('derrota');
+    sound.setMusic(null);
+    sound.play('derrota');
     this.time.delayedCall(700, () => {
       const c = this.add.container(0, 0).setDepth(100);
       c.add(this.add.rectangle(270, 480, 540, 960, 0x000000, 0.65).setInteractive());
