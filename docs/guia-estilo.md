@@ -143,3 +143,13 @@ Cada tramo de la torre tiene su set de losetas, su paleta de luz y sus enemigos:
 
 Las losetas son piezas sueltas (suelo, borde, muro, esquina, decoración) del mismo ángulo cenital, para armar
 salas nuevas sin generar una imagen por sala.
+
+## Cómo entra un sprite al juego
+
+1. Guardar el concept aprobado en `docs/concepts/` (hoja de 5 direcciones o una sola imagen).
+2. Correr `python3 tools/make_sprites.py docs/concepts public/assets`: quita el fondo y deja
+   `cut_<clave>.png` y, si hay hoja, `dir_<clave>_0..4.png`.
+3. Si la figura tiene hoja de direcciones, agregar su clave a `DIRECTIONAL` en `BattleView3D.ts`.
+   Ajustar su alto en `HEIGHTS` si se ve grande o chica.
+4. La animación base (respirar, caminar, atacar, golpe, disolverse al morir) la pone el código
+   para todas las figuras. La animación cuadro a cuadro queda para el héroe y los jefes.

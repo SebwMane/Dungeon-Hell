@@ -19,9 +19,12 @@ const WIDTH = (BOUNDS.right - BOUNDS.left) / 10;
 
 // Alto (en unidades del mundo) de cada figura recortada.
 const HEIGHTS: Record<string, number> = {
-  hero: 8.5, morak: 16, forjador: 16, escudero: 8.5, ariete: 6.5, totem: 4.2, golem_hielo: 10,
-  rata: 4.6, encapuchado: 6.8, bruto: 8.5, sabueso: 5.6, engendro: 5, piromante: 7.4, ballestero: 7.4,
+  hero: 8.8, morak: 16, forjador: 16, escudero: 8.5, ariete: 6.5, totem: 4.2, golem_hielo: 10,
+  rata: 6.4, encapuchado: 7.2, bruto: 8, sabueso: 5.6, engendro: 5, piromante: 7.4, ballestero: 7.4,
 };
+// Figuras con una imagen por dirección (assets/dir_<clave>_<0..4>.png): abajo, abajo-derecha,
+// derecha, arriba-derecha, arriba. Las direcciones hacia la izquierda se dibujan espejadas.
+const DIRECTIONAL = ['hero', 'rata'];
 const ALLY_TEX: Record<string, string> = { escudero: 'escudero', ariete: 'ariete', totem: 'totem', golem: 'golem_hielo' };
 
 export interface PreviewInfo { cardId: string; x: number; y: number; ok: boolean }
@@ -30,7 +33,12 @@ interface Figure {
   key: string; sprite: THREE.Sprite; shadow: THREE.Mesh; mat: THREE.SpriteMaterial; extra?: THREE.Object3D; seen: boolean; born: number;
   /** Modelo 3D animado (Meshy u otro), si existe para esta figura; la figura 2D queda oculta. */
   model?: ModelInstance; lastX?: number; lastZ?: number; yaw?: number;
+  /** Animación 2D por código: dirección (0..4), espejo, fase de paso y temporizadores. */
+  dir?: number; flip?: boolean; ang?: number; step?: number; atkT?: number; hitT?: number; wasHit?: boolean; seed?: number;
+  /** Simulación: posición, radio y color de la muerte, para disolver la figura al desaparecer. */
+  simX?: number; simY?: number; simR?: number;
 }
+interface Ghost { s: THREE.Sprite; t: number; dur: number; h: number }
 const MAX_PARTICLES = 240;
 interface Particle { s: THREE.Sprite; vx: number; vy: number; vz: number; life: number; max: number; grav: number }
 interface RingFx { m: THREE.Mesh; r: number; t: number; dur: number }
@@ -49,6 +57,8 @@ export class BattleView3D {
   private heroRing!: THREE.Mesh;
   private arrows: THREE.Mesh[] = [];
   private bolts: THREE.Sprite[] = [];
+  private dirTextures: Record<string, THREE.Texture[]> = {};
+  private ghosts: Ghost[] = [];
   private particles: Particle[] = [];
   private rings: RingFx[] = [];
   private hazardMeshes: { kind: string; mesh: THREE.Object3D; mat?: THREE.Material; spikes?: THREE.InstancedMesh; base?: THREE.Vector3[]; level: number }[] = [];
@@ -106,6 +116,13 @@ export class BattleView3D {
       const t = loader.load(`assets/cut_${k}.png`);
       t.colorSpace = THREE.SRGBColorSpace;
       this.textures[k] = t;
+    }
+    for (const k of DIRECTIONAL) {
+      this.dirTextures[k] = [0, 1, 2, 3, 4].map((i) => {
+        const t = loader.load(`assets/dir_${k}_${i}.png`);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      });
     }
     this.textures.glow = glowTexture();
     this.textures.blob = blobTexture();
@@ -319,7 +336,7 @@ export class BattleView3D {
       model.play('idle');
       this.scene.add(model.root);
     }
-    return { key, sprite, shadow, mat, seen: true, born: this.lastT, model };
+    return { key, sprite, shadow, mat, seen: true, born: this.lastT, model, seed: Math.random() * 10 };
   }
 
   // ---------- Cámara y conversión ----------
@@ -447,7 +464,6 @@ export class BattleView3D {
     for (const e of w.enemies) {
       const f = this.figure(e.id, e.def.token);
       this.placeFigure(f, e.x, e.y, e.r, this.tint(e, t), 1);
-      if (e.attacking) f.sprite.position.y = Math.abs(Math.sin(t * 14)) * 0.5;
       this.animate(f, dt, { attacking: e.attacking, hit: e.flash > 0, faceX: h.x, faceY: h.y });
     }
     for (const a of w.allies) this.syncAlly(a, t);
@@ -459,6 +475,7 @@ export class BattleView3D {
     }
     for (const [id, f] of this.figures) {
       if (!f.seen) {
+        if (!f.model && f.sprite.visible && !f.extra) this.dissolve(f);
         this.scene.remove(f.sprite, f.shadow);
         f.mat.dispose();
         if (f.extra) this.scene.remove(f.extra);
@@ -679,6 +696,7 @@ export class BattleView3D {
 
   private placeFigure(f: Figure, sx: number, sy: number, r: number, tint: [number, number, number] | null, opacity: number): void {
     const x = toX(sx), z = toZ(sy);
+    f.simX = sx; f.simY = sy; f.simR = r;
     f.sprite.position.set(x, 0, z);
     f.shadow.position.set(x, 0.05, z);
     const sr = (r / 10) * 2.6;
@@ -687,7 +705,7 @@ export class BattleView3D {
     f.mat.opacity = opacity;
     const age = this.lastT - f.born;
     const k = age < 0.25 ? 0.3 + 0.7 * Math.sin((age / 0.25) * Math.PI * 0.5) : 1;
-    const img = this.textures[f.key].image as HTMLImageElement | undefined;
+    const img = (f.mat.map ?? this.textures[f.key]).image as HTMLImageElement | undefined;
     const aspect = img && img.width ? img.width / img.height : 0.9;
     const h = HEIGHTS[f.key] ?? 6;
     f.sprite.scale.set(h * aspect * k, h * k, 1);
@@ -705,7 +723,7 @@ export class BattleView3D {
    */
   private animate(f: Figure, dt: number, o: { attacking: boolean; hit: boolean; aim?: number; faceX?: number; faceY?: number }): void {
     const m = f.model;
-    if (!m) return;
+    if (!m) { this.animate2D(f, dt, o); return; }
     const { x, z } = m.root.position;
     const dx = f.lastX === undefined ? 0 : x - f.lastX;
     const dz = f.lastZ === undefined ? 0 : z - f.lastZ;
@@ -725,6 +743,90 @@ export class BattleView3D {
     else if (o.attacking && m.has('attack')) m.play('attack');
     else m.play(speed > 0.6 ? 'walk' : 'idle');
     m.update(dt);
+  }
+
+  /**
+   * Animación 2D por código sobre una sola imagen por dirección: respira quieto, rebota al caminar,
+   * se echa atrás y embiste al atacar, y retrocede aplastado al recibir un golpe.
+   */
+  private animate2D(f: Figure, dt: number, o: { attacking: boolean; hit: boolean; aim?: number; faceX?: number; faceY?: number }): void {
+    const sp = f.sprite;
+    if (!sp.visible) return;
+    const { x, z } = sp.position;
+    const dx = f.lastX === undefined ? 0 : x - f.lastX;
+    const dz = f.lastZ === undefined ? 0 : z - f.lastZ;
+    f.lastX = x; f.lastZ = z;
+    const speed = Math.hypot(dx, dz) / Math.max(dt, 1e-3);
+    const moving = speed > 0.6 && speed < 200; // los saltos grandes (aparición, teletransporte) no cuentan
+
+    // Hacia dónde mira, en el plano de la simulación (y crece hacia abajo en pantalla)
+    let ang: number | undefined;
+    if (o.aim !== undefined) ang = o.aim;
+    else if (o.attacking && o.faceX !== undefined && o.faceY !== undefined && f.simX !== undefined && f.simY !== undefined) ang = Math.atan2(o.faceY - f.simY, o.faceX - f.simX);
+    else if (moving) ang = Math.atan2(dz / ZS, dx);
+    if (ang !== undefined) {
+      f.ang = ang;
+      // 0 = abajo, 2 = de lado, 4 = arriba; el lado izquierdo se espeja
+      const fromDown = Math.acos(Math.max(-1, Math.min(1, Math.sin(ang)))); // 0 abajo .. PI arriba
+      f.dir = Math.max(0, Math.min(4, Math.round((fromDown / Math.PI) * 4)));
+      if (Math.abs(Math.cos(ang)) > 0.15) f.flip = Math.cos(ang) < 0;
+    }
+    const dirs = this.dirTextures[f.key];
+    if (dirs) {
+      const tex = dirs[f.dir ?? 0];
+      if (tex.image && f.mat.map !== tex) { f.mat.map = tex; f.mat.needsUpdate = true; }
+    }
+
+    const t = this.lastT + (f.seed ?? 0);
+    let sx = 1, sy = 1, lift = 0, rot = 0, push = 0;
+    if (moving) {
+      f.step = (f.step ?? 0) + dt * Math.min(16, 7 + speed * 0.25);
+      lift = Math.abs(Math.sin(f.step)) * 0.45;
+      rot = Math.sin(f.step) * 0.05;
+      sy = 1 + Math.abs(Math.cos(f.step)) * 0.03;
+    } else {
+      const b = Math.sin(t * 2.4);
+      sy = 1 + b * 0.022;
+      sx = 1 - b * 0.012;
+    }
+    if (o.attacking) {
+      f.atkT = (f.atkT ?? 0) + dt;
+      const c = (f.atkT % 0.55) / 0.55; // ciclo: se echa atrás y embiste
+      push = c < 0.6 ? -0.35 * (c / 0.6) : -0.35 + 1.25 * Math.sin(((c - 0.6) / 0.4) * Math.PI);
+      sy *= c < 0.6 ? 1 - 0.06 * (c / 0.6) : 1.05;
+    } else f.atkT = 0;
+    if (o.hit && !f.wasHit) f.hitT = 0.2;
+    f.wasHit = o.hit;
+    if ((f.hitT ?? 0) > 0) {
+      f.hitT! -= dt;
+      const k = Math.max(0, f.hitT!) / 0.2;
+      push -= 0.7 * k;
+      sx *= 1 + 0.12 * k;
+      sy *= 1 - 0.1 * k;
+    }
+    if (push && f.ang !== undefined) {
+      sp.position.x += Math.cos(f.ang) * push;
+      sp.position.z += Math.sin(f.ang) * push * ZS;
+    }
+    sp.position.y += lift;
+    sp.scale.x *= sx * (f.flip ? -1 : 1);
+    sp.scale.y *= sy;
+    f.mat.rotation = rot;
+  }
+
+  /** Al desaparecer una figura (muerte), deja una copia que se hunde y se deshace en chispas. */
+  private dissolve(f: Figure): void {
+    const mat = f.mat.clone();
+    const s = new THREE.Sprite(mat);
+    s.center.copy(f.sprite.center);
+    s.position.copy(f.sprite.position);
+    s.scale.copy(f.sprite.scale);
+    this.scene.add(s);
+    this.ghosts.push({ s, t: 0, dur: 0.45, h: s.scale.y });
+    if (f.simX !== undefined && f.simY !== undefined) {
+      const fire = f.key === 'sabueso' || f.key === 'engendro' || f.key === 'piromante' || f.key === 'forjador';
+      this.burst(f.simX, f.simY, fire ? 0xff7a2a : 0xb65cff, 14, Math.max(6, (f.simR ?? 14) * 0.6), 2.5);
+    }
   }
 
   private syncProjectiles(w: World): void {
@@ -849,6 +951,19 @@ export class BattleView3D {
       r.m.geometry.dispose();
       return false;
     });
+    for (const g of this.ghosts) {
+      g.t += dt;
+      const k = Math.min(1, g.t / g.dur);
+      g.s.scale.y = g.h * (1 - 0.6 * k);
+      g.s.material.opacity = 1 - k;
+      g.s.material.color.setRGB(1 + k * 0.6, 1 - k * 0.3, 1 + k * 0.8);
+    }
+    this.ghosts = this.ghosts.filter((g) => {
+      if (g.t < g.dur) return true;
+      this.scene.remove(g.s);
+      g.s.material.dispose();
+      return false;
+    });
     for (const tc of this.torches) {
       const f = 0.85 + 0.15 * Math.sin(t * 11 + tc.phase) + 0.08 * Math.sin(t * 23 + tc.phase * 2);
       tc.flame.scale.set(3.4 * f, 4.4 * f, 1);
@@ -863,6 +978,7 @@ export class BattleView3D {
       if (Array.isArray(mat)) mat.forEach((x) => x.dispose()); else mat?.dispose?.();
     });
     Object.values(this.textures).forEach((t) => t.dispose());
+    Object.values(this.dirTextures).forEach((ts) => ts.forEach((t) => t.dispose()));
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.canvas.remove();
