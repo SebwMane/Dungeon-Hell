@@ -15,6 +15,7 @@ import { runLog } from '../../meta/telemetry/RunLog';
 import { fpsMeter } from '../shared/FpsMeter';
 import { sound } from '../shared/Sound';
 import type { Element } from '../../data/elements';
+import { Tutorial, tutorialDone } from './Tutorial';
 
 const CARD_Y = 850;
 const CARD_W = 92;
@@ -54,6 +55,10 @@ export class BattleScene extends Phaser.Scene {
   private trailT = 0;
   private cardCounts: Record<string, number> = {};
   private logged = false;
+  private tutorial: Tutorial | null = null;
+  private dragHint!: Phaser.GameObjects.Text;
+  private selectedAt = 0;
+  private heroPad: { sx: number; sy: number; cx: number; cy: number } | null = null;
 
   constructor() {
     super('Battle');
@@ -78,6 +83,8 @@ export class BattleScene extends Phaser.Scene {
     this.trailT = 0;
     this.cardCounts = {};
     this.logged = false;
+    this.tutorial = null;
+    this.heroPad = null;
   }
 
   create(): void {
@@ -105,6 +112,8 @@ export class BattleScene extends Phaser.Scene {
     this.bindEvents();
     this.bindInput();
     this.showIntro();
+    this.dragHint = txt(this, 270, 752, '', 13, { body: true, color: '#ffe08a', strokeThickness: 3 }).setDepth(52).setAlpha(0);
+    if (this.setup.levelId === 'umbral' && !tutorialDone()) this.tutorial = new Tutorial(this, this.sim, CARD_XS[0], CARD_Y);
     this.cameras.main.fadeIn(300, 0, 0, 0);
   }
 
@@ -297,6 +306,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     if (!this.inField(p.y)) return;
+    if (this.tutorial?.covers(p.x, p.y)) return;
     if (this.selected >= 0) {
       this.playCard(this.selected, p.x, p.y);
       return;
@@ -304,12 +314,14 @@ export class BattleScene extends Phaser.Scene {
     const h = this.sim.world.hero;
     const sp = this.toSim(p.x, p.y);
     this.heroDrag = { pid: p.id, px: sp.x, py: sp.y, hx: h.x, hy: h.y };
+    this.heroPad = { sx: p.x, sy: p.y, cx: p.x, cy: p.y };
     this.sim.hero.setDragTarget(h.x, h.y);
   }
 
   private onMove(p: DesignPointer): void {
     if (this.heroDrag && p.id === this.heroDrag.pid) {
       const d = this.heroDrag;
+      if (this.heroPad) { this.heroPad.cx = p.x; this.heroPad.cy = p.y; }
       const sp = this.toSim(p.x, p.y);
       const L = this.sim.world.level.length;
       const tx = clamp(d.hx + (sp.x - d.px) * 1.15, BOUNDS.left, BOUNDS.right);
@@ -333,6 +345,7 @@ export class BattleScene extends Phaser.Scene {
   private onUp(p: DesignPointer): void {
     if (this.heroDrag && p.id === this.heroDrag.pid) {
       this.heroDrag = null;
+      this.heroPad = null;
       this.sim.hero.setDragTarget(null);
     }
     const cd = this.cardDrag;
@@ -343,6 +356,7 @@ export class BattleScene extends Phaser.Scene {
         if (this.inField(p.y - 50)) this.playCard(cd.slot, p.x, p.y - 50);
       } else {
         this.selected = this.selected === cd.slot ? -1 : cd.slot;
+        this.selectedAt = this.time.now;
       }
     }
   }
@@ -371,6 +385,8 @@ export class BattleScene extends Phaser.Scene {
   update(_t: number, deltaMs: number): void {
     if (!this.view) return;
     if (!this.ended) this.readKeys();
+    this.tutorial?.update();
+    if (this.selected >= 0 && this.time.now - this.selectedAt > 6000) this.selected = -1; // una carta elegida y olvidada se suelta sola
     if (this.hitStop > 0) this.hitStop -= deltaMs; // pausa de impacto: la simulación espera, la vista sigue
     else this.sim.update(deltaMs / 1000);
     this.trails(deltaMs / 1000);
@@ -402,6 +418,7 @@ export class BattleScene extends Phaser.Scene {
     // Barras de vida y nombres sobre las figuras
     const g = this.overlayG;
     g.clear();
+    this.renderControlHints(preview);
     const h = w.hero;
     const hp = v.simToScreen(h.x, h.y, v.figureTop('hero') + 0.6);
     this.drawBar(g, hp.x, hp.y, 46, h.hp / h.maxHp, 0x5bd45b);
@@ -437,6 +454,40 @@ export class BattleScene extends Phaser.Scene {
     this.advance.setVisible(w.phase === 'explore' && w.zoneIndex >= 0);
     this.renderHud();
     this.renderHand();
+  }
+
+  /**
+   * Ayudas de control: el pad donde arrastras al héroe, y un aviso al arrastrar o elegir una carta
+   * (se cancela soltándola sobre la mano; en rojo si no se puede lanzar ahí).
+   */
+  private renderControlHints(preview: PreviewInfo | null): void {
+    const g = this.overlayG;
+    const pad = this.heroPad;
+    if (pad) {
+      const dx = pad.cx - pad.sx, dy = pad.cy - pad.sy;
+      const len = Math.hypot(dx, dy);
+      const k = len > 46 ? 46 / len : 1;
+      g.lineStyle(2, 0xffffff, 0.35).strokeCircle(pad.sx, pad.sy, 46);
+      g.fillStyle(0xffffff, 0.08).fillCircle(pad.sx, pad.sy, 46);
+      g.fillStyle(0xffe08a, 0.55).fillCircle(pad.sx + dx * k, pad.sy + dy * k, 16);
+    }
+    const cd = this.cardDrag;
+    let hint = '';
+    let color = '#ffe08a';
+    if (cd?.moved && cd.ghost) {
+      const over = this.input.manager.pointers.find((r) => r.id === cd.pid);
+      const p = over ? designPointer(over) : null;
+      const cancel = !p || !this.inField(p.y - 50);
+      cd.ghost.setTint(cancel ? 0x777777 : preview && !preview.ok ? 0xff7a7a : 0xffffff);
+      if (cancel) hint = 'Suéltala aquí para cancelar';
+      else if (preview && !preview.ok) {
+        hint = this.sim.deck.canAfford(preview.cardId) ? 'Muy lejos del héroe' : 'Falta elixir';
+        color = '#ff9a8a';
+      }
+    } else if (this.selected >= 0) {
+      hint = 'Toca el campo para lanzarla · toca la carta para soltarla';
+    }
+    this.dragHint.setText(hint).setColor(color).setAlpha(hint ? 1 : 0);
   }
 
   private label(id: number, x: number, y: number, s: string, color: string, size: number): void {
@@ -634,7 +685,8 @@ export class BattleScene extends Phaser.Scene {
     const c = this.add.container(0, 0).setDepth(100);
     c.add([this.add.rectangle(270, 480, 540, 960, 0x000000, 0.6).setInteractive(), panel(this, 90, 330, 360, 350), txt(this, 270, 380, 'PAUSA', 34, { color: '#ffe08a' })]);
     c.add(button(this, 270, 460, 260, 56, 'CONTINUAR', () => this.togglePause(), 'green', 22));
-    c.add(button(this, 270, 540, 260, 50, 'SALIR AL GREMIO', () => this.exitToCamp(), 'dark', 17));
+    c.add(button(this, 192, 540, 150, 50, 'REINICIAR', () => { this.logRun('abandono'); this.scene.restart(this.setup); }, 'dark', 15));
+    c.add(button(this, 348, 540, 150, 50, 'AL GREMIO', () => this.exitToCamp(), 'dark', 15));
     const s = settings.get();
     const toggle = (key: 'sound' | 'music') => () => { settings.toggle(key); this.togglePause(); this.togglePause(); };
     c.add(button(this, 192, 622, 150, 44, s.sound ? 'SONIDO: SÍ' : 'SONIDO: NO', toggle('sound'), 'dark', 14));

@@ -186,3 +186,13 @@ print(json.dumps(info))
 # pestaña superior de la placa: sirve como placa del nombre de Elena
 placa = Image.open(os.path.join(out, 'ui_placa.webp')).convert('RGBA')
 save(placa.crop((78, 0, 296, 48)), 'ui_placa_nombre', 92)
+
+# retrato redondo de Elena para el tutorial del combate
+from PIL import ImageDraw as _D
+_c = elena.crop((325, 60, 595, 330))
+_m = Image.new('L', _c.size, 0)
+_D.Draw(_m).ellipse((0, 0, _c.size[0] - 1, _c.size[1] - 1), fill=255)
+_r = Image.new('RGBA', _c.size, (58, 48, 66, 255))
+_r.alpha_composite(_c)
+_r.putalpha(_m)
+save(_r.resize((160, 160), Image.LANCZOS), 'elena_retrato', 90)

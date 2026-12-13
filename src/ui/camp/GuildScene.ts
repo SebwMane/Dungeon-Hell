@@ -14,6 +14,7 @@ import { openDeckPanel } from './DeckPanel';
 import { settings } from '../../meta/settings/Settings';
 import { runLog } from '../../meta/telemetry/RunLog';
 import { sound } from '../shared/Sound';
+import { setTutorialDone, tutorialDone } from '../combat/Tutorial';
 
 // Consejos de Elena al tocarla o tocar su diálogo.
 const TIPS = [
@@ -483,8 +484,9 @@ export class GuildScene extends Phaser.Scene {
     const label = !this.tracing ? 'CALCO: APAGADO' : this.tracing.alpha < 0.6 ? 'CALCO: 50%' : 'CALCO: 85%';
     c.add(button(this, 270, 606, 260, 44, label, () => { this.cycleTracing(); reopen(); }, 'purple', 14));
     c.add(txt(this, 270, 652, `Pantalla a ${DPR}x · versión de prueba`, 11, { body: true, color: '#9a90a8' }));
-    c.add(button(this, 270, 700, 220, 40, 'REINICIAR PROGRESO', () => { progression.reset(); c.close(); this.scene.restart(); }, 'dark', 13));
-    c.add(button(this, 270, 752, 220, 40, 'BORRAR REGISTRO', () => { runLog.clear(); reopen(); }, 'dark', 13));
+    c.add(button(this, 162, 700, 200, 40, 'REINICIAR PROGRESO', () => { progression.reset(); c.close(); this.scene.restart(); }, 'dark', 12));
+    c.add(button(this, 378, 700, 200, 40, 'BORRAR REGISTRO', () => { runLog.clear(); reopen(); }, 'dark', 12));
+    c.add(button(this, 270, 752, 260, 40, tutorialDone() ? 'REPETIR TUTORIAL' : 'TUTORIAL: PENDIENTE', () => { setTutorialDone(false); toast(this, 'El tutorial sale en tu próxima partida del Umbral', 600); reopen(); }, 'dark', 13));
   }
 
   private cycleTracing(): void {

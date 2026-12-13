@@ -9,7 +9,7 @@ const JPGS = ['level_umbral', 'level_lava'];
 // Ilustraciones generadas (recortadas con tools/make_characters.py)
 const WEBPS = ['maqueta_gremio', 'heroe_retrato', 'heroe_frente', 'obj_cofre', 'ic_torre', 'ic_encargos', 'ic_contratos', 'ic_alquimista', 'ic_oro', 'ic_esencia', 'ic_llave', 'nav_mazo', 'nav_heroe', 'nav_gremio', 'nav_tienda',
   'gremio_fondo', 'gremio_frente', 'elena2', 'elena2_ojos', 'heroe2', 'ui_panel', 'ui_pergamino', 'ui_boton_oro', 'ui_boton_piedra',
-  'ui_cinta', 'ui_placa_nombre', 'ui_pildora', 'ui_rango', 'ui_engranaje'];
+  'ui_cinta', 'ui_placa_nombre', 'ui_pildora', 'ui_rango', 'ui_engranaje', 'elena_retrato'];
 
 export class BootScene extends Phaser.Scene {
   constructor() {
