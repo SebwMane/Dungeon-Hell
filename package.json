@@ -1,0 +1,22 @@
+{
+  "name": "juego-carriles-demo",
+  "version": "0.1.0",
+  "description": "Demo jugable: juego vertical de carriles y empuje (Phaser + TypeScript)",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "assets": "python3 tools/make_assets.py mockups public/assets"
+  },
+  "dependencies": {
+    "phaser": "^3.90.0",
+    "three": "^0.182.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.182.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  },
+  "private": true,
+  "type": "module"
+}

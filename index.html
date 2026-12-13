@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Umbral de Piedra demo</title>
+<meta name="claude:search" content="Demo jugable de un juego de acción vertical para móvil hecho con Phaser. Un arquero avanza por un pasillo de dos carriles, dispara al quedarse quieto y usa cartas con elixir para empujar, desviar y agrupar enemigos hasta vencer al jefe Morak. Incluye pantalla de victoria, campamento y selector de modo. Parecido a juegos de cartas y carriles en formato vertical." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
+<style>
+  html,body{margin:0;height:100%;background:#0d0b10;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  #game{position:fixed;inset:0;z-index:1;display:flex;align-items:center;justify-content:center}
+  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#e8d6a8;font:700 18px system-ui,sans-serif;letter-spacing:.02em}
+</style>
+</head>
+<body>
+<div id="loading">Cargando el Umbral de Piedra...</div>
+<div id="game"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
