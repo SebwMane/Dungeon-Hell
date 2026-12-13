@@ -26,6 +26,7 @@ const ALLY_TEX: Record<string, string> = { escudero: 'escudero', ariete: 'ariete
 export interface PreviewInfo { cardId: string; x: number; y: number; ok: boolean }
 
 interface Figure { key: string; sprite: THREE.Sprite; shadow: THREE.Mesh; mat: THREE.SpriteMaterial; extra?: THREE.Object3D; seen: boolean; born: number }
+const MAX_PARTICLES = 240;
 interface Particle { s: THREE.Sprite; vx: number; vy: number; vz: number; life: number; max: number; grav: number }
 interface RingFx { m: THREE.Mesh; r: number; t: number; dur: number }
 
@@ -345,6 +346,7 @@ export class BattleView3D {
   // ---------- Efectos ----------
 
   burst(sx: number, sy: number, color: number, n: number, spreadPx: number, height = 2): void {
+    n = Math.min(n, MAX_PARTICLES - this.particles.length); // tope para no saturar teléfonos
     for (let i = 0; i < n; i++) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.textures.glow, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
       const size = 0.8 + Math.random() * 1.2;
@@ -355,6 +357,17 @@ export class BattleView3D {
       this.scene.add(s);
       this.particles.push({ s, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp * ZS, vy: 3 + Math.random() * 7, life: 0, max: 0.45 + Math.random() * 0.3, grav: 22 });
     }
+  }
+
+  /** Estela corta detrás de un enemigo que sale disparado por un empujón. */
+  trail(sx: number, sy: number, color: number): void {
+    if (this.particles.length >= MAX_PARTICLES) return;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.textures.glow, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.7 }));
+    const size = 1.1 + Math.random() * 0.6;
+    s.scale.set(size, size, 1);
+    s.position.set(toX(sx), 0.8 + Math.random(), toZ(sy));
+    this.scene.add(s);
+    this.particles.push({ s, vx: 0, vz: 0, vy: 0.5, life: 0, max: 0.28, grav: 0 });
   }
 
   ring(sx: number, sy: number, radiusPx: number, color: number): void {

@@ -4,8 +4,6 @@
 
 Demo jugable del juego vertical de carriles y empuje. Menús y HUD en Phaser 3, niveles 2.5D en Three.js, todo en TypeScript (Vite). La batalla necesita WebGL.
 
-Versión 0.4: la Torre del Caos ya se juega (4 pisos), el juego tiene sonido, perder deja botín, y la simulación tiene tests automáticos y un informe de balance.
-
 Versión 0.3: niveles recorribles (Sala 1 El Umbral de Piedra y Sala 2 El Abismo de Lava), zonas con portones, trampas del terreno, elementos (Agua > Fuego > Bruma > Piedra > Agua), 12 cartas y pantalla para elegir nivel y mazo.
 
 ## Cómo correrlo en tu PC
@@ -20,30 +18,6 @@ npm run dev
 Abre la dirección que muestra la consola (normalmente http://localhost:5173). Con `--host` ya activado, también puedes abrirla desde tu celular si está en la misma red wifi (usa la dirección "Network").
 
 Para generar la versión final: `npm run build` (queda en `dist/`).
-
-## Tests y balance
-
-```
-npm test          # tests de la simulación y la progresión (sin navegador)
-npm run balance   # informe: % de partidas que gana un bot en cada nivel
-```
-
-La simulación no depende de Phaser ni de Three, así que se prueba en Node. `tests/bot.ts` es un jugador
-automático sencillo (avanza, se detiene a disparar, rodea obstáculos, juega cartas sobre el enemigo más
-cercano). Sirve para comprobar que cada nivel se puede ganar y para medir la dificultad después de tocar
-números en `src/data/`. Con el mazo inicial y cartas nivel 1, la referencia actual es:
-
-| Nivel | Gana el bot |
-|---|---|
-| Sala 1 · El Umbral de Piedra | ~75 % |
-| Sala 2 · El Abismo de Lava | ~95 % |
-| Torre, piso 1 | ~95 % |
-| Torre, piso 2 | ~65 % |
-| Torre, piso 3 | ~15–30 % |
-| Torre, piso 4 | ~25 % |
-
-El bot juega peor que una persona en algunas cosas (no apunta las cartas con intención) y mejor en otras
-(no se distrae), así que es una guía para comparar cambios, no la dificultad real.
 
 ## Controles
 
@@ -60,10 +34,7 @@ El bot juega peor que una persona en algunas cosas (no apunta las cartas con int
 - Muro central por tramos: los huecos permiten cambiar de carril y empujar enemigos de un lado a otro. Empujar a un enemigo contra un muro le hace daño de impacto.
 - Mazo de 5 cartas con elixir (máximo 10): Escudero de Basalto, Ariete Errante, Ráfaga Repulsora, Empellón Lateral y Tótem Imán de Bruma.
 - Mejora "Flechas perforantes" al cerrar la oleada 2.
-- Lobby del Gremio (inicio) en 3D con Three.js: sala de piedra con tablón de misiones, estandarte, antorchas y mostrador; Elena y la arquera modeladas en 3D estilo cómic. Toca a Elena para oír consejos. Elena con diálogo según tu progreso, tarjeta de misión con objetivo y premios (‹ › cambia de misión), botones Iniciar misión y Preparar mazo, cofre gratis cada 4 horas, Alquimista, Contratos y barra Mazo / Héroe / Gremio / Torre / Tienda. La Torre del Caos y la Tienda son solo vista previa.
-- Torre del Caos (botón TORRE o el ícono EVENTO del Gremio): 4 pisos con criaturas de bruma y fuego mezcladas, 3 oleadas y un guardián por piso. Cada piso sube la vida y el daño de los enemigos, se abre al superar el anterior y da su propio premio. Los pisos se definen en `src/data/tower.ts`.
-- Sonido sintetizado con WebAudio (no usa archivos): flechas, golpes, golpes x2, muertes, cartas, impactos contra muros, portones, jefes, victoria y derrota, más un fondo grave en batalla. Botón ♪ en la batalla para silenciar (se recuerda).
-- Al perder recibes oro y experiencia según los enemigos que derrotaste.
+- Lobby del Gremio (inicio) pintado en capas con las ilustraciones de Gemini: sala de fondo, Elena detrás del mostrador (respira, parpadea y salta al hablar), el arquero en primer plano, fuego de antorchas y polvo animados, e interfaz con el kit pintado (panel de diálogo, pergamino de misión, botones dorado y de piedra, pastillas, rango, engranaje). Toca a Elena o su diálogo para oír consejos. Tarjeta de misión con objetivo y premios (‹ › cambia de misión), Iniciar misión y Preparar mazo, cofre gratis cada 4 horas, Alquimista y Contratos en la ventana del Héroe. Gemas, energía, rango, ofertas y pase son solo visuales. Ajustes (engranaje) tiene un modo calco que muestra la maqueta encima para comparar. La Tienda es solo vista previa.
 - Pantalla de victoria con recompensas y mejora de cartas.
 - El progreso se guarda en el navegador (localStorage).
 
@@ -80,11 +51,43 @@ src/
 │   └── enemies/ WaveAndBossAI
 ├── meta/        progresión, guardado y LobbyAndModeRouter
 └── ui/          escenas de Phaser (gremio, preparar incursión, combate, victoria) y componentes
-    └── shared/audio.ts   efectos de sonido sintetizados
-tests/           tests de Vitest y el bot que juega partidas
 ```
 
-Las imágenes de `public/assets` son recortes de las maquetas en `mockups/`. Para regenerarlas: `npm run assets` (requiere Python 3 con Pillow). Las figuras sin fondo de la vista 2.5D (`cut_*.png`) salen de `python3 tools/make_cutouts.py mockups public/assets` (requiere `pip install "rembg[cpu]"`).
+### Medición y sensación de combate (v0.9)
+
+- Ajustes (engranaje del Gremio): sonido, música, vibración (solo Android), medidor de FPS, registro de partidas con resumen y botón para exportarlo, y modo calco.
+- El registro guarda las últimas 100 partidas en el navegador: nivel, resultado, duración, mazo, cartas jugadas, daño recibido, zona alcanzada y FPS promedio.
+- Combate: pausa breve al impactar, sacudida al recibir daño, números de daño con el color del elemento (x2 grande, x½ gris), anillo, polvo y estela al chocar contra muros.
+- Sonido hecho por código con Web Audio (`src/ui/shared/Sound.ts`): efectos y dos músicas, sin archivos ni licencias.
+- Pruebas de la simulación con Vitest: `npm test` (también corren en `npm run build`). `tests/bot.ts` es un jugador automático simple para pruebas y, más adelante, para el simulador de balance.
+
+### Controles y tutorial (v0.10)
+
+- Al arrastrar en el campo aparece un pad que muestra hacia dónde mueves al héroe.
+- Al arrastrar una carta: gris y "Suéltala aquí para cancelar" sobre la mano; rojo con el motivo si no se puede lanzar ahí (muy lejos o falta elixir). Una carta elegida con un toque se suelta sola a los 6 segundos.
+- Pausa con Continuar, Reiniciar, Al Gremio, sonido y música.
+- Tutorial de 3 pasos con Elena en la primera partida del Umbral (`src/ui/combat/Tutorial.ts`); se puede saltar y repetir desde Ajustes.
+
+### Torre del Caos, botín al perder y balance (v0.11)
+
+- Torre del Caos jugable (medallón EVENTO o botón TORRE): 4 pisos con criaturas de bruma y fuego mezcladas, 3 oleadas y un guardián por piso. Cada piso sube la vida y el daño de los enemigos, se abre al superar el anterior y da su propio premio. Se define en `src/data/tower.ts` y usa el mismo motor que las salas.
+- Al perder recibes oro y experiencia según los enemigos que derrotaste (con tope).
+- Phaser y Three van en archivos aparte para que el navegador los guarde entre versiones.
+- Tests de niveles (`tests/niveles.test.ts`): datos válidos, reglas de la Torre y un bot más hábil que comprueba que cada sala se puede ganar.
+- `npm run balance`: porcentaje de partidas que gana el bot en cada nivel con el mazo inicial. Referencia actual:
+
+| Nivel | Gana el bot |
+|---|---|
+| Sala 1 · El Umbral de Piedra | ~80 % |
+| Sala 2 · El Abismo de Lava | ~95 % |
+| Torre, piso 1 | ~100 % |
+| Torre, piso 2 | ~70 % |
+| Torre, piso 3 | ~15 % |
+| Torre, piso 4 | ~5–25 % |
+
+El bot es una guía para comparar cambios, no la dificultad real: no apunta las cartas con intención.
+
+Las imágenes de `public/assets` son recortes de las maquetas en `mockups/`. Para regenerarlas: `npm run assets` (requiere Python 3 con Pillow). Las figuras sin fondo de la vista 2.5D (`cut_*.png`) salen de `python3 tools/make_cutouts.py mockups public/assets` (requiere `pip install "rembg[cpu]"`). Las capas del Gremio salen de `python3 tools/make_gremio.py mockups public/assets` (requiere numpy, scipy y opencv-python-headless), a partir de `mockups/gen2_*.jpg`.
 
 La vista 2.5D está en `src/ui/combat/three/`: el escenario es 3D con luces y sombras, y los personajes son figuras 2D de pie.
 
@@ -99,10 +102,11 @@ como app Android con Capacitor: `npm i @capacitor/core @capacitor/cli @capacitor
 El lienzo se dibuja a la densidad real de la pantalla (hasta 2x) con `src/ui/shared/hidpi.ts`;
 el diseño sigue en 540 x 960 unidades.
 
-## Pendiente (siguientes pasos)
+## Pendiente
 
-- Tienda: sigue siendo solo un aviso.
-- Más salas: en `mockups/` hay arte de conceptos para la sala inundada, la cripta, la forja y la de hielo; faltan sus datos, sus criaturas y el tema visual en la vista 3D (hoy solo existen los temas piedra y lava).
-- Dificultad: el piso 3 de la Torre es el más difícil de los cuatro (Morak en terreno de lava, sin rebote de flechas). En la Sala 2, la mayoría de las derrotas son en la primera zona (sabuesos rápidos). Conviene probarlo con personas antes de mover números.
+- Tienda: sigue siendo solo vista previa.
+- Más salas: en `mockups/` hay arte de la sala inundada, la cripta, la forja y la de hielo; faltan sus datos, sus criaturas y el tema visual en la vista 3D (hoy solo existen piedra y lava).
+- Dificultad: los pisos 3 y 4 de la Torre son mucho más duros que el 2. En la Sala 2, la mayoría de las derrotas son en la primera zona (sabuesos rápidos). Conviene probarlo con personas antes de mover números.
+- La ventana de la Torre todavía usa el estilo antiguo, no el kit pintado del Gremio.
 - Personajes: siguen siendo figuras 2D de pie, sin animación de pasos ni de ataque.
 

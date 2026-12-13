@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { sound } from '../shared/Sound';
 import { hiDpi } from '../shared/hidpi';
 import { CARDS, DECK_SIZE } from '../../data/cards';
 import { BEATS_TEXT, ELEMENTS, elementMult } from '../../data/elements';
@@ -20,6 +21,7 @@ export class PrepScene extends Phaser.Scene {
   }
 
   create(data: { levelId?: string }): void {
+    sound.setMusic('gremio');
     hiDpi(this);
     this.levelId = data.levelId && LEVELS[data.levelId] ? data.levelId : 'umbral';
     this.infoCard = '';

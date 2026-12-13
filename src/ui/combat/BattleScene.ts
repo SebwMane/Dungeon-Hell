@@ -9,8 +9,13 @@ import { progression } from '../../meta/progression/RewardAndProgressionService'
 import { CombatLoopController, type BattleSetup } from '../../simulation/CombatLoopController';
 import { ELIXIR_MAX } from '../../simulation/cards/ElixirAndDeckSystem';
 import { C, button, panel, txt } from '../shared/theme';
-import { audio } from '../shared/audio';
 import { BattleView3D, type PreviewInfo } from './three/BattleView3D';
+import { settings } from '../../meta/settings/Settings';
+import { runLog } from '../../meta/telemetry/RunLog';
+import { fpsMeter } from '../shared/FpsMeter';
+import { sound } from '../shared/Sound';
+import type { Element } from '../../data/elements';
+import { Tutorial, tutorialDone } from './Tutorial';
 
 const CARD_Y = 850;
 const CARD_W = 92;
@@ -45,6 +50,15 @@ export class BattleScene extends Phaser.Scene {
   private overlay: Phaser.GameObjects.Container | null = null;
   private zoneKills = 0;
   private zoneTotal = 1;
+  private hitStop = 0; // ms de pausa al impactar
+  private lastStopAt = 0;
+  private trailT = 0;
+  private cardCounts: Record<string, number> = {};
+  private logged = false;
+  private tutorial: Tutorial | null = null;
+  private dragHint!: Phaser.GameObjects.Text;
+  private selectedAt = 0;
+  private heroPad: { sx: number; sy: number; cx: number; cy: number } | null = null;
 
   constructor() {
     super('Battle');
@@ -64,6 +78,13 @@ export class BattleScene extends Phaser.Scene {
     this.zoneKills = 0;
     this.zoneTotal = 1;
     this.lastHp = 9999;
+    this.hitStop = 0;
+    this.lastStopAt = 0;
+    this.trailT = 0;
+    this.cardCounts = {};
+    this.logged = false;
+    this.tutorial = null;
+    this.heroPad = null;
   }
 
   create(): void {
@@ -80,8 +101,9 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     this.view = view;
-    this.events.once('shutdown', () => { view.destroy(); audio.stopDrone(); });
-    audio.startDrone(w.level.theme);
+    this.events.once('shutdown', () => view.destroy());
+    sound.setMusic('combate');
+    fpsMeter.resetAverage();
     this.overlayG = this.add.graphics().setDepth(12);
     this.heroLabel = txt(this, 0, 0, 'DISPARO FIJO', 13, { color: '#ffd66b' }).setDepth(13).setAlpha(0);
     this.createAdvance();
@@ -90,6 +112,8 @@ export class BattleScene extends Phaser.Scene {
     this.bindEvents();
     this.bindInput();
     this.showIntro();
+    this.dragHint = txt(this, 270, 752, '', 13, { body: true, color: '#ffe08a', strokeThickness: 3 }).setDepth(52).setAlpha(0);
+    if (this.setup.levelId === 'umbral' && !tutorialDone()) this.tutorial = new Tutorial(this, this.sim, CARD_XS[0], CARD_Y);
     this.cameras.main.fadeIn(300, 0, 0, 0);
   }
 
@@ -111,9 +135,6 @@ export class BattleScene extends Phaser.Scene {
     this.add.image(372, 68, 'hero').setDisplaySize(22, 22).setDepth(32);
     this.hudHp = txt(this, 446, 68, '', 12, { body: true }).setDepth(33);
     button(this, 512, 18, 40, 30, 'II', () => this.togglePause(), 'dark', 16).setDepth(40);
-    // Sonido: el botón se atenúa cuando está silenciado.
-    const mute = button(this, 466, 18, 40, 30, '♪', () => mute.setAlpha(audio.toggleMute() ? 0.45 : 1), 'dark', 16).setDepth(40);
-    mute.setAlpha(audio.muted ? 0.45 : 1);
   }
 
   private createAdvance(): void {
@@ -170,28 +191,25 @@ export class BattleScene extends Phaser.Scene {
     const bus = this.sim.bus;
     const w = this.sim.world;
     bus.on('OnHandChanged', () => this.refreshHand());
-    bus.on('OnHeroShot', () => audio.play('shot'));
-    bus.on('OnDamage', (e) => {
-      if (e.kind === 'hero') audio.play('heroHurt');
-      else if (e.kind !== 'ally') audio.play(e.crit || (e.mult ?? 1) > 1 ? 'crit' : 'hit');
-    });
-    bus.on('OnWallSlam', () => audio.play('slam'));
-    bus.on('OnEnemyDied', () => audio.play('enemyDie'));
-    bus.on('OnHazardKill', () => audio.play('hazard'));
-    bus.on('OnCardPlayed', () => audio.play('card'));
-    bus.on('OnCardRejected', () => audio.play('reject'));
-    bus.on('OnWaveStarted', () => audio.play('wave'));
-    bus.on('OnZoneStarted', () => audio.play('wave'));
-    bus.on('OnGateOpened', () => audio.play('gate'));
-    bus.on('OnBossStarted', () => audio.play('boss'));
-    bus.on('OnBossTelegraph', () => audio.play('telegraph'));
-    bus.on('OnUpgradeGained', () => audio.play('upgrade'));
     bus.on('OnDamage', (e) => {
       const p = this.view.simToScreen(e.x, e.y, 5);
-      this.floatNumber(p.x, p.y, e.amount, e.kind, e.crit, e.mult);
+      this.floatNumber(p.x, p.y, e.amount, e.kind, e.crit, e.mult, e.element as Element | undefined);
+      if (e.kind !== 'enemy' && e.kind !== 'boss') return;
+      if ((e.mult ?? 1) > 1) {
+        sound.play('golpeX2');
+        this.freeze(45);
+        this.view.shake(0.45, 0.08);
+      } else if ((e.mult ?? 1) < 1) sound.play('golpeDebil');
+      else sound.play('golpe');
     });
+    bus.on('OnHeroShot', () => sound.play('disparo'));
     bus.on('OnWallSlam', (e) => {
-      this.view.shake(1.2, 0.18);
+      sound.play('choque');
+      sound.vibrate(25);
+      this.freeze(75, true);
+      this.view.ring(e.x, e.y, 46, 0xe8d8b8);
+      this.view.burst(e.x, e.y, 0x8a7a66, 8, 55, 1);
+      this.view.shake(1.6, 0.2);
       if (e.damage > 0) {
         const p = this.view.simToScreen(e.x, e.y, 7);
         this.popText(p.x, p.y, '¡IMPACTO!', '#ffb347', 18);
@@ -202,14 +220,22 @@ export class BattleScene extends Phaser.Scene {
     bus.on('OnEnemyDied', (e) => {
       this.view.burst(e.x, e.y, 0x8a4fc2, 12, 34);
       this.zoneKills++;
+      sound.play('muerte');
+      this.freeze(30);
     });
     bus.on('OnHazardKill', (e) => {
       const p = this.view.simToScreen(e.x, e.y, 6);
       this.popText(p.x, p.y, e.kind === 'lava' ? '¡A LA LAVA!' : '¡TRAMPA!', '#ff8a3a', 18);
       this.view.burst(e.x, e.y, 0xff7a2a, 16, 40);
     });
-    bus.on('OnCardPlayed', (e) => this.cardFx(e.cardId, e.x, e.y));
-    bus.on('OnCardRejected', (e) => this.popText(270, 740, e.reason, '#ff8a80', 18));
+    bus.on('OnCardPlayed', (e) => {
+      this.cardFx(e.cardId, e.x, e.y);
+      sound.play('carta');
+      this.cardCounts[e.cardId] = (this.cardCounts[e.cardId] ?? 0) + 1;
+    });
+    bus.on('OnCardRejected', (e) => { this.popText(270, 740, e.reason, '#ff8a80', 18); sound.play('rechazo'); });
+    bus.on('OnGateOpened', () => sound.play('porton'));
+    bus.on('OnBossTelegraph', () => sound.play('aviso'));
     bus.on('OnZoneStarted', (e) => {
       this.zoneKills = 0;
       this.zoneTotal = w.level.zones[e.zone].waves.reduce((n, wv) => n + wv.spawns.length, 0);
@@ -219,11 +245,23 @@ export class BattleScene extends Phaser.Scene {
     bus.on('OnZoneCleared', () => this.banner('¡ZONA DESPEJADA!', 'El portón se abre: avanza', '#9be38f'));
     bus.on('OnBossStarted', (e) => {
       const b = BOSSES[e.bossId];
+      sound.play('jefe');
+      sound.vibrate(120);
+      this.view.shake(1.6, 0.6);
       this.banner(b.name.toUpperCase(), `${b.title} · ${ELEMENTS[b.element].name}`, '#ffb0a0');
     });
     bus.on('OnUpgradeGained', (e) => this.time.delayedCall(1200, () => this.banner(`MEJORA: ${e.name.toUpperCase()}`, e.desc, '#ffd66b')));
     bus.on('OnBanner', (e) => this.popText(270, 520, e.text, '#ffe08a', 20, e.sub));
-    bus.on('OnHeroDamaged', (e) => { if (e.hp < this.lastHp) this.cameras.main.flash(80, 120, 0, 0); this.lastHp = e.hp; });
+    bus.on('OnHeroDamaged', (e) => {
+      if (e.hp < this.lastHp) {
+        this.cameras.main.flash(80, 120, 0, 0);
+        this.view.shake(0.9, 0.14);
+        sound.play('herido');
+        sound.vibrate(40);
+        this.freeze(60);
+      }
+      this.lastHp = e.hp;
+    });
     bus.on('OnBossDefeated', () => this.onVictory());
     bus.on('OnHeroDied', () => this.onDefeat());
   }
@@ -268,6 +306,7 @@ export class BattleScene extends Phaser.Scene {
       return;
     }
     if (!this.inField(p.y)) return;
+    if (this.tutorial?.covers(p.x, p.y)) return;
     if (this.selected >= 0) {
       this.playCard(this.selected, p.x, p.y);
       return;
@@ -275,12 +314,14 @@ export class BattleScene extends Phaser.Scene {
     const h = this.sim.world.hero;
     const sp = this.toSim(p.x, p.y);
     this.heroDrag = { pid: p.id, px: sp.x, py: sp.y, hx: h.x, hy: h.y };
+    this.heroPad = { sx: p.x, sy: p.y, cx: p.x, cy: p.y };
     this.sim.hero.setDragTarget(h.x, h.y);
   }
 
   private onMove(p: DesignPointer): void {
     if (this.heroDrag && p.id === this.heroDrag.pid) {
       const d = this.heroDrag;
+      if (this.heroPad) { this.heroPad.cx = p.x; this.heroPad.cy = p.y; }
       const sp = this.toSim(p.x, p.y);
       const L = this.sim.world.level.length;
       const tx = clamp(d.hx + (sp.x - d.px) * 1.15, BOUNDS.left, BOUNDS.right);
@@ -304,6 +345,7 @@ export class BattleScene extends Phaser.Scene {
   private onUp(p: DesignPointer): void {
     if (this.heroDrag && p.id === this.heroDrag.pid) {
       this.heroDrag = null;
+      this.heroPad = null;
       this.sim.hero.setDragTarget(null);
     }
     const cd = this.cardDrag;
@@ -314,6 +356,7 @@ export class BattleScene extends Phaser.Scene {
         if (this.inField(p.y - 50)) this.playCard(cd.slot, p.x, p.y - 50);
       } else {
         this.selected = this.selected === cd.slot ? -1 : cd.slot;
+        this.selectedAt = this.time.now;
       }
     }
   }
@@ -342,7 +385,11 @@ export class BattleScene extends Phaser.Scene {
   update(_t: number, deltaMs: number): void {
     if (!this.view) return;
     if (!this.ended) this.readKeys();
-    this.sim.update(deltaMs / 1000);
+    this.tutorial?.update();
+    if (this.selected >= 0 && this.time.now - this.selectedAt > 6000) this.selected = -1; // una carta elegida y olvidada se suelta sola
+    if (this.hitStop > 0) this.hitStop -= deltaMs; // pausa de impacto: la simulación espera, la vista sigue
+    else this.sim.update(deltaMs / 1000);
+    this.trails(deltaMs / 1000);
     this.view.syncRect(this.game.canvas.getBoundingClientRect());
     this.render();
   }
@@ -371,6 +418,7 @@ export class BattleScene extends Phaser.Scene {
     // Barras de vida y nombres sobre las figuras
     const g = this.overlayG;
     g.clear();
+    this.renderControlHints(preview);
     const h = w.hero;
     const hp = v.simToScreen(h.x, h.y, v.figureTop('hero') + 0.6);
     this.drawBar(g, hp.x, hp.y, 46, h.hp / h.maxHp, 0x5bd45b);
@@ -406,6 +454,40 @@ export class BattleScene extends Phaser.Scene {
     this.advance.setVisible(w.phase === 'explore' && w.zoneIndex >= 0);
     this.renderHud();
     this.renderHand();
+  }
+
+  /**
+   * Ayudas de control: el pad donde arrastras al héroe, y un aviso al arrastrar o elegir una carta
+   * (se cancela soltándola sobre la mano; en rojo si no se puede lanzar ahí).
+   */
+  private renderControlHints(preview: PreviewInfo | null): void {
+    const g = this.overlayG;
+    const pad = this.heroPad;
+    if (pad) {
+      const dx = pad.cx - pad.sx, dy = pad.cy - pad.sy;
+      const len = Math.hypot(dx, dy);
+      const k = len > 46 ? 46 / len : 1;
+      g.lineStyle(2, 0xffffff, 0.35).strokeCircle(pad.sx, pad.sy, 46);
+      g.fillStyle(0xffffff, 0.08).fillCircle(pad.sx, pad.sy, 46);
+      g.fillStyle(0xffe08a, 0.55).fillCircle(pad.sx + dx * k, pad.sy + dy * k, 16);
+    }
+    const cd = this.cardDrag;
+    let hint = '';
+    let color = '#ffe08a';
+    if (cd?.moved && cd.ghost) {
+      const over = this.input.manager.pointers.find((r) => r.id === cd.pid);
+      const p = over ? designPointer(over) : null;
+      const cancel = !p || !this.inField(p.y - 50);
+      cd.ghost.setTint(cancel ? 0x777777 : preview && !preview.ok ? 0xff7a7a : 0xffffff);
+      if (cancel) hint = 'Suéltala aquí para cancelar';
+      else if (preview && !preview.ok) {
+        hint = this.sim.deck.canAfford(preview.cardId) ? 'Muy lejos del héroe' : 'Falta elixir';
+        color = '#ff9a8a';
+      }
+    } else if (this.selected >= 0) {
+      hint = 'Toca el campo para lanzarla · toca la carta para soltarla';
+    }
+    this.dragHint.setText(hint).setColor(color).setAlpha(hint ? 1 : 0);
   }
 
   private label(id: number, x: number, y: number, s: string, color: string, size: number): void {
@@ -500,14 +582,50 @@ export class BattleScene extends Phaser.Scene {
 
   // ---------- Efectos ----------
 
-  private floatNumber(x: number, y: number, n: number, kind: string, crit?: boolean, mult?: number): void {
+  private floatNumber(x: number, y: number, n: number, kind: string, crit?: boolean, mult?: number, element?: Element): void {
     if (n < 1) return;
     let color = kind === 'hero' ? '#ff6b6b' : kind === 'ally' ? '#ffb0b0' : crit ? '#ffb347' : '#ffffff';
     let s = String(n);
-    if (mult && mult > 1) { color = '#7fffb0'; s = `${n} ×2`; }
-    if (mult && mult < 1) { color = '#9a96a8'; s = `${n} ×½`; }
-    const t = txt(this, x + Phaser.Math.Between(-8, 8), y, s, crit || (mult ?? 1) > 1 ? 20 : 15, { color }).setDepth(40);
-    this.tweens.add({ targets: t, y: y - 34, alpha: 0, duration: 650, ease: 'Cubic.out', onComplete: () => t.destroy() });
+    let size = crit ? 19 : 15;
+    const strong = (mult ?? 1) > 1;
+    if (strong) { color = element ? ELEMENTS[element].css : '#7fffb0'; s = `${n} ×2`; size = 23; }
+    if (mult && mult < 1) { color = '#8a8698'; s = `${n} ×½`; size = 13; }
+    const t = txt(this, x + Phaser.Math.Between(-8, 8), y, s, size, { color }).setDepth(40);
+    if (strong) {
+      t.setScale(1.6);
+      this.tweens.add({ targets: t, scale: 1, duration: 180, ease: 'Back.out' });
+    }
+    this.tweens.add({ targets: t, y: y - (strong ? 46 : 34), alpha: 0, delay: strong ? 120 : 0, duration: 650, ease: 'Cubic.out', onComplete: () => t.destroy() });
+  }
+
+  /** Pausa de impacto. Las seguidas se ignoran para que no se trabe el juego, salvo los choques contra muros. */
+  private freeze(ms: number, force = false): void {
+    const now = this.time.now;
+    if (!force && now - this.lastStopAt < 140) return;
+    this.hitStop = Math.min(90, Math.max(this.hitStop, ms));
+    this.lastStopAt = now;
+  }
+
+  /** Estela de los enemigos que salen disparados por un empujón. */
+  private trails(dt: number): void {
+    this.trailT += dt;
+    if (this.trailT < 0.035) return;
+    this.trailT = 0;
+    for (const b of this.sim.world.hostiles()) {
+      if (Math.hypot(b.vx, b.vy) > 240) this.view.trail(b.x, b.y, 0xd8c8a8);
+    }
+  }
+
+  private logRun(result: 'victoria' | 'derrota' | 'abandono'): void {
+    if (this.logged || !this.sim) return;
+    this.logged = true;
+    const w = this.sim.world;
+    runLog.record({
+      at: new Date().toISOString(), level: w.level.id, result, seconds: Math.round(w.stats.time), deck: [...this.setup.deck],
+      cardsPlayed: { ...this.cardCounts }, damageTaken: Math.round(w.stats.damageTaken), hpLeft: Math.round(w.hero.hp), maxHp: w.hero.maxHp,
+      zoneReached: Math.max(0, w.zoneIndex + 1), reachedBoss: !!w.boss, kills: w.stats.kills, superEffective: w.stats.superEffective,
+      wallSlams: w.stats.wallSlams, hazardKills: w.stats.hazardKills, avgFps: fpsMeter.average(),
+    });
   }
 
   private popText(x: number, y: number, s: string, color: string, size: number, sub?: string): void {
@@ -565,13 +683,19 @@ export class BattleScene extends Phaser.Scene {
     }
     this.sim.paused = true;
     const c = this.add.container(0, 0).setDepth(100);
-    c.add([this.add.rectangle(270, 480, 540, 960, 0x000000, 0.6).setInteractive(), panel(this, 90, 330, 360, 280), txt(this, 270, 380, 'PAUSA', 34, { color: '#ffe08a' })]);
+    c.add([this.add.rectangle(270, 480, 540, 960, 0x000000, 0.6).setInteractive(), panel(this, 90, 330, 360, 350), txt(this, 270, 380, 'PAUSA', 34, { color: '#ffe08a' })]);
     c.add(button(this, 270, 460, 260, 56, 'CONTINUAR', () => this.togglePause(), 'green', 22));
-    c.add(button(this, 270, 540, 260, 50, 'SALIR AL GREMIO', () => this.exitToCamp(), 'dark', 17));
+    c.add(button(this, 192, 540, 150, 50, 'REINICIAR', () => { this.logRun('abandono'); this.scene.restart(this.setup); }, 'dark', 15));
+    c.add(button(this, 348, 540, 150, 50, 'AL GREMIO', () => this.exitToCamp(), 'dark', 15));
+    const s = settings.get();
+    const toggle = (key: 'sound' | 'music') => () => { settings.toggle(key); this.togglePause(); this.togglePause(); };
+    c.add(button(this, 192, 622, 150, 44, s.sound ? 'SONIDO: SÍ' : 'SONIDO: NO', toggle('sound'), 'dark', 14));
+    c.add(button(this, 348, 622, 150, 44, s.music ? 'MÚSICA: SÍ' : 'MÚSICA: NO', toggle('music'), 'dark', 14));
     this.overlay = c;
   }
 
   private exitToCamp(): void {
+    this.logRun('abandono');
     this.ended = true;
     this.cameras.main.fadeOut(250, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Guild'));
@@ -585,10 +709,12 @@ export class BattleScene extends Phaser.Scene {
     this.view.burst(b.x, b.y, 0xd8a0ff, 40, 120);
     this.view.shake(2.5, 0.45);
     this.cameras.main.flash(300, 255, 240, 200);
-    audio.stopDrone();
-    audio.play('victory');
     this.banner(`¡${b.def.name.toUpperCase()} DERROTADO!`, `${w.level.subtitle} queda despejado`, '#ffe08a');
     progression.recordBattle(w.stats, true, w.level.id);
+    this.logRun('victoria');
+    sound.setMusic(null);
+    sound.play('victoria');
+    sound.vibrate(80);
     this.time.delayedCall(1900, () => {
       this.cameras.main.fadeOut(350, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('Victory', { stats: { ...w.stats }, rewardTable: w.level.rewardTable, levelId: w.level.id }));
@@ -600,8 +726,9 @@ export class BattleScene extends Phaser.Scene {
     this.ended = true;
     const w = this.sim.world;
     const loot = progression.recordBattle(w.stats, false, w.level.id);
-    audio.stopDrone();
-    audio.play('defeat');
+    this.logRun('derrota');
+    sound.setMusic(null);
+    sound.play('derrota');
     this.time.delayedCall(700, () => {
       const c = this.add.container(0, 0).setDepth(100);
       c.add(this.add.rectangle(270, 480, 540, 960, 0x000000, 0.65).setInteractive());

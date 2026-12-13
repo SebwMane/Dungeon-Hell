@@ -1,0 +1,52 @@
+{
+ "frente_y": 629,
+ "elena": {
+  "scale": 0.3700000000000001,
+  "x": 267,
+  "y": 478
+ },
+ "elena_size": [
+  760,
+  902
+ ],
+ "heroe_size": [
+  731,
+  1020
+ ],
+ "ui_panel": [
+  358,
+  437
+ ],
+ "ui_pergamino": [
+  385,
+  444
+ ],
+ "ui_boton_oro": [
+  388,
+  127
+ ],
+ "ui_boton_piedra": [
+  349,
+  104
+ ],
+ "ui_cinta": [
+  380,
+  127
+ ],
+ "ui_placa": [
+  374,
+  133
+ ],
+ "ui_pildora": [
+  358,
+  103
+ ],
+ "ui_rango": [
+  194,
+  203
+ ],
+ "ui_engranaje": [
+  135,
+  140
+ ]
+}

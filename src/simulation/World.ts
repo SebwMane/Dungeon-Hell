@@ -51,7 +51,7 @@ export class World {
     b.flash = 0.12;
     if (mult > 1) this.stats.superEffective++;
     const kind = b.kind === 'boss' ? 'boss' : b.kind === 'ally' ? 'ally' : 'enemy';
-    if (!silent) this.bus.emit('OnDamage', { x: b.x, y: b.y - b.r, amount: Math.round(dmg), kind, crit, mult });
+    if (!silent) this.bus.emit('OnDamage', { x: b.x, y: b.y - b.r, amount: Math.round(dmg), kind, crit, mult, element });
     if (b.hp <= 0) this.kill(b);
     return dmg;
   }

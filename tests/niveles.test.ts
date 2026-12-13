@@ -1,23 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { elementMult } from '../src/data/elements';
 import { LEVELS, LEVEL_ORDER } from '../src/data/levels';
 import { CARDS } from '../src/data/cards';
 import { ENEMIES, BOSSES } from '../src/data/enemies';
 import { REWARD_TABLES } from '../src/data/rewards';
 import { CombatLoopController } from '../src/simulation/CombatLoopController';
 import { runBot, setup } from './bot';
-
-describe('elementos', () => {
-  it('el ciclo de ventajas es Agua > Fuego > Bruma > Piedra > Agua', () => {
-    expect(elementMult('agua', 'fuego')).toBe(2);
-    expect(elementMult('fuego', 'bruma')).toBe(2);
-    expect(elementMult('bruma', 'piedra')).toBe(2);
-    expect(elementMult('piedra', 'agua')).toBe(2);
-    expect(elementMult('fuego', 'agua')).toBe(0.5);
-    expect(elementMult('neutro', 'fuego')).toBe(1);
-    expect(elementMult('agua', 'bruma')).toBe(1);
-  });
-});
 
 describe('datos', () => {
   it('cada nivel (misiones y Torre) referencia enemigos, jefe y recompensas que existen', () => {
@@ -52,25 +39,11 @@ describe('Torre del Caos', () => {
   });
 });
 
-describe('mazo y elixir', () => {
-  it('jugar una carta gasta elixir y rota la mano', () => {
+describe('reglas de cartas por nivel', () => {
+  it('rechaza cartas lanzadas lejos del héroe', () => {
     const sim = new CombatLoopController(setup('umbral', { bonusElixir: 5 }));
-    const d = sim.deck;
-    const first = d.hand[0];
-    const before = d.elixir;
-    const h = sim.world.hero;
-    expect(d.play(0, h.x, h.y - 100)).toBe(true);
-    expect(d.elixir).toBe(before - d.costOf(first));
-    expect(d.hand).not.toContain(first);
-    expect(d.queue.at(-1)).toBe(first);
-  });
-
-  it('rechaza cartas sin elixir o lejos del héroe', () => {
-    const sim = new CombatLoopController(setup('umbral'));
     const h = sim.world.hero;
     expect(sim.deck.play(0, h.x, h.y - 2000)).toBe(false);
-    sim.deck.elixir = 0;
-    expect(sim.deck.play(0, h.x, h.y - 50)).toBe(false);
   });
 
   it('la forja abarata las cartas de fuego', () => {

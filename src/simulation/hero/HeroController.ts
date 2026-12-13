@@ -70,7 +70,6 @@ export class HeroController {
       if (target) {
         this.shoot(target);
         h.fireCd = this.fireInterval();
-        this.world.bus.emit('OnHeroShot', {});
       }
     }
   }
@@ -99,6 +98,7 @@ export class HeroController {
     h.aimAngle = a;
     const ice = h.imbueShots > 0;
     if (ice) h.imbueShots--;
+    w.bus.emit('OnHeroShot', { ice });
     const st = CARDS.flecha.stats;
     w.projectiles.push({
       id: w.id(), owner: 'hero', x: h.x + Math.cos(a) * 18, y: h.y + Math.sin(a) * 18,
