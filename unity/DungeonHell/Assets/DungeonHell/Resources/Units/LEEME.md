@@ -10,10 +10,14 @@ Cada personaje se carga desde esta carpeta por su id. Si no hay prefab, el juego
 | morak, forjador | Jefes |
 | escudero, ariete, totem, muro, golem, trampa | Unidades de las cartas |
 
-Para agregar un modelo:
+Para agregar un modelo de Meshy:
 
-1. Importa el FBX (con rig) en `Assets/DungeonHell/Models/<id>/`. En la pestaña Rig elige Humanoid.
-2. Arrastra el modelo a la escena, ajusta la escala para que un humanoide mida unos 1,6 m y que mire hacia +Z.
-3. Si tiene animaciones, ponle un Animator Controller con un parámetro float `Speed` (Idle/Walk)
-   y triggers `Attack`, `Hit` y `Die`. Todos son opcionales.
-4. Arrástralo a esta carpeta como prefab con el nombre exacto del id, por ejemplo `heroe.prefab`.
+1. Aligera los FBX con `unity/tools/blender/meshy_a_unity.py` (instrucciones dentro del script).
+2. Copia el resultado a `Assets/DungeonHell/Models/<id>/`: `<id>.fbx`, `<id>@idle.fbx`, `@walk`, `@run`,
+   `@shoot`, `@attack`, `@hit`, `@die` (las animaciones son opcionales) y las texturas `<id>_color.png`,
+   `<id>_normal.png`, `<id>_mask.png`.
+3. En Unity corre **Dungeon Hell > Preparar modelos 3D** (también corre dentro de "Configurar proyecto").
+   Pone el rig Humanoid, recorta las texturas a 1024, arma el material, el Animator
+   (`Speed`, `Shooting`, `Attack`, `Hit`, `Die`) y guarda `heroe.prefab` aquí, escalado a su altura.
+
+La altura de cada id está en `Scripts/Editor/ModelSetup.cs` (`Heights`).

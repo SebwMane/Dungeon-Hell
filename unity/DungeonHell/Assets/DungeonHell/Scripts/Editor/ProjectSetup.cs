@@ -28,6 +28,7 @@ namespace DungeonHell.EditorTools
             Step(log, "Carpetas", EnsureFolders);
             Step(log, "Render URP", SetupUrp);
             Step(log, "Materiales base", CreateBaseMaterials);
+            Step(log, "Modelos 3D", () => { var l = new System.Text.StringBuilder(); ModelSetup.SetupAll(l); log.Append(l); });
             Step(log, "Ajustes de Android", SetupPlayer);
             Step(log, "Entrada táctil", SetupInputHandling);
             Step(log, "Escena principal", CreateScene);

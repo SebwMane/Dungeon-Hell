@@ -168,7 +168,7 @@ namespace DungeonHell.View
             // Héroe
             var h = w.hero;
             var hb = new Body { x = h.x, y = h.y, r = h.r, hp = h.hp, maxHp = h.maxHp };
-            heroView.Sync(hb, h.hurtFlash, false, cam);
+            heroView.Sync(hb, h.hurtFlash, h.firing, cam);
             if (h.firing) heroView.FaceAngle(h.aimAngle);
 
             // Enemigos

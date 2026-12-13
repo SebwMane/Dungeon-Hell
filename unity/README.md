@@ -45,6 +45,8 @@ Coordenadas: la simulación usa las mismas del juego web (pasillo x 40 a 500, y 
 
 Cada personaje se busca como `Resources/Units/<id>.prefab` (por ejemplo `heroe`, `rata`, `morak`). Si no existe, se dibuja una figura de prueba con base del color de su elemento. Detalles en `Assets/DungeonHell/Resources/Units/LEEME.md`.
 
+El héroe ya está en `Assets/DungeonHell/Models/heroe/` (Meshy, 12 mil triángulos, idle, caminar, correr, disparar y golpe). El menú **Dungeon Hell > Preparar modelos 3D** lo convierte en prefab. Para traer más modelos de Meshy, primero aligéralos con `tools/blender/meshy_a_unity.py`.
+
 ## Probar la simulación sin Unity
 
 `tools/SimCheck` compila la carpeta `Sim/` con .NET 8 y hace jugar a un bot simple en cada nivel:
